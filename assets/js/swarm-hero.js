@@ -6,15 +6,16 @@
  *
  * Attribution:
  * Concept inspired by Joel Califa's Swarm & Dhvanil Patel's Swarm Cursors.
- * Original clean-room implementation in Vanilla JavaScript & HTML5 Canvas.
- * Zero external dependencies.
+ * Clean-room implementation in Vanilla JavaScript & HTML5 Canvas. Zero external dependencies.
  *
  * Collaborative Mechanics:
- * - Real character-by-character typing with moving typing carets
- * - Figma-style vector cursors & interactive selection bounding boxes
- * - Caliper crosshairs & rotational alignment guides for 3D atom
- * - Dimension pill badges & alignment guides
- * - Design System: Paper #F5F4EF · Burnt Orange #F26A21 · Charcoal #171717 / #242424
+ * - 11 Active Multiplayer Collaborators covering all hero components
+ * - Synchronous frame drag & clip-path text reveals (zero break / zero disconnect)
+ * - Real character-by-character carets tracking frame expansion
+ * - 3D atom orbital calipers, crosshairs, and nucleus placement
+ * - Dimension pill badges & dynamic guidelines
+ * - Last-frame cinematic translucent overlay cross-fade for butter-smooth handoff
+ * - Palette: Warm Paper #F5F4EF · Charcoal #171717 / #242424 · Burnt Orange #F26A21
  * ============================================================================
  */
 
@@ -67,12 +68,12 @@
       this.target = startPos.copy();
       this.scale = 1;
       this.clicking = false;
-      this.maxSpeed = 16;
-      this.ease = 0.09;
+      this.maxSpeed = 18;
+      this.ease = 0.095;
       this.visible = true;
     }
 
-    setTarget(x, y, maxSpeed = 16, ease = 0.09) {
+    setTarget(x, y, maxSpeed = 18, ease = 0.095) {
       this.target.set(x, y);
       this.maxSpeed = maxSpeed;
       this.ease = ease;
@@ -158,61 +159,7 @@
     }
   }
 
-  // --- 3. Text Typing Wrapper Helper ---
-  function prepareTypingElement(el) {
-    if (!el) return null;
-    const originalHTML = el.innerHTML;
-    const charSpans = [];
-
-    function wrapText(node) {
-      if (node.nodeType === 3) { // TEXT_NODE
-        const text = node.nodeValue;
-        if (!text || text.length === 0) return;
-        const parent = node.parentNode;
-        const frag = document.createDocumentFragment();
-        for (let i = 0; i < text.length; i++) {
-          const span = document.createElement('span');
-          span.className = 'swarm-char';
-          span.textContent = text[i];
-          span.style.opacity = '0';
-          span.style.display = 'inline';
-          frag.appendChild(span);
-          charSpans.push(span);
-        }
-        parent.replaceChild(frag, node);
-      } else if (node.nodeType === 1) { // ELEMENT_NODE
-        if (!node.classList.contains('swarm-char') && !node.classList.contains('status-dot')) {
-          const children = Array.from(node.childNodes);
-          children.forEach(wrapText);
-        }
-      }
-    }
-
-    wrapText(el);
-
-    return {
-      element: el,
-      originalHTML,
-      chars: charSpans,
-      revealCount: 0,
-      setCount(count) {
-        const target = Math.min(Math.max(count, 0), charSpans.length);
-        for (let i = this.revealCount; i < target; i++) {
-          charSpans[i].style.opacity = '1';
-        }
-        this.revealCount = target;
-        if (target > 0 && target <= charSpans.length) {
-          return charSpans[target - 1];
-        }
-        return null;
-      },
-      restore() {
-        el.innerHTML = originalHTML;
-      }
-    };
-  }
-
-  // --- 4. Hero Swarm Orchestrator ---
+  // --- 3. Hero Swarm Orchestrator ---
   class HeroSwarmController {
     constructor() {
       this.overlay = null;
@@ -223,7 +170,7 @@
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.rafId = null;
       this.startTime = null;
-      this.duration = 4000; // tuned cinematic duration for natural typing & smooth last-frame overlay (ms)
+      this.duration = 4200; // tuned duration for full 11-cursor orchestration (ms)
       this.agents = [];
       this.hasPlayed = false;
       this.isFinished = false;
@@ -239,24 +186,28 @@
         header: null
       };
 
-      // Typing Trackers
-      this.typing = {
+      // Element References
+      this.elements = {
         eyebrow: null,
         title: null,
         copy: null,
-        aside: null
+        aside: null,
+        atom: null,
+        header: null
       };
 
       // Active Typing Carets
       this.carets = [];
 
-      // Construction Operation Trackers
+      // Construction Frame Progress Trackers
       this.ops = {
         eyebrowBox: 0,
         titleBox: 0,
+        copyBox: 0,
+        asideBox: 0,
         atomRings: 0,
         atomCrosshair: 0,
-        bottomBoxes: 0,
+        atomOpacity: 0,
         guidesAlpha: 0
       };
     }
@@ -267,10 +218,20 @@
 
       const eyebrow = hero.querySelector('.eyebrow');
       const title = hero.querySelector('.hero-title');
+      const bottom = hero.querySelector('.hero-bottom');
       const copy = hero.querySelector('.hero-copy');
       const aside = hero.querySelector('.hero-aside');
       const atom = hero.querySelector('.hero-art');
       const header = document.querySelector('.site-header');
+
+      // Ensure parents are untransformed so rects are measured at exact natural pixel positions
+      if (eyebrow) { eyebrow.style.transform = 'none'; }
+      if (title) { title.style.transform = 'none'; }
+      if (bottom) { bottom.style.transform = 'none'; bottom.style.opacity = '1'; }
+      if (copy) { copy.style.transform = 'none'; }
+      if (aside) { aside.style.transform = 'none'; }
+
+      this.elements = { eyebrow, title, bottom, copy, aside, atom, header };
 
       const getSafeRect = (el) => {
         if (!el) return null;
@@ -301,12 +262,12 @@
       window.scrollTo(0, 0);
       document.body.style.overflow = 'hidden';
 
-      // 1. Overlay to temporarily blank the hero
+      // 1. Last-Frame Overlay (starts transparent so live building is 100% visible)
       this.overlay = document.createElement('div');
       this.overlay.className = 'hero-swarm-overlay';
       document.body.appendChild(this.overlay);
 
-      // 2. High-DPI Canvas for cursor drawings & typing carets
+      // 2. High-DPI Canvas for 11 cursors, frames & badges
       this.canvas = document.createElement('canvas');
       this.canvas.className = 'hero-swarm-canvas';
       this.canvas.setAttribute('aria-hidden', 'true');
@@ -314,35 +275,36 @@
       document.body.appendChild(this.canvas);
       this.ctx = this.canvas.getContext('2d');
 
-      // 3. Prepare Text Typing on hero elements
-      const hero = document.querySelector('.hero');
-      if (hero) {
-        const eyebrowEl = hero.querySelector('.eyebrow');
-        const titleEl = hero.querySelector('.hero-title');
-        const copyEl = hero.querySelector('.hero-copy');
-        const asideEl = hero.querySelector('.hero-aside p');
-        const atomEl = hero.querySelector('.hero-art');
-
-        this.typing.eyebrow = prepareTypingElement(eyebrowEl);
-        this.typing.title = prepareTypingElement(titleEl);
-        this.typing.copy = prepareTypingElement(copyEl);
-        this.typing.aside = prepareTypingElement(asideEl);
-
-        // Make parent containers visible so typed characters render inline cleanly
-        if (eyebrowEl) eyebrowEl.style.opacity = '1';
-        if (titleEl) titleEl.style.opacity = '1';
-        if (copyEl) copyEl.style.opacity = '1';
-        if (asideEl) asideEl.style.opacity = '1';
-        if (atomEl) {
-          atomEl.style.opacity = '0';
-          atomEl.style.transition = 'opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-        }
+      // 3. Prepare hero elements: visible in styling, clipped to 0 width initially
+      const el = this.elements;
+      if (el.bottom) {
+        el.bottom.style.opacity = '1';
+        el.bottom.style.transform = 'none';
+        el.bottom.style.transition = 'none';
       }
-
-      const siteHeader = document.querySelector('.site-header');
-      if (siteHeader) {
-        siteHeader.style.opacity = '0';
-        siteHeader.style.transition = 'opacity 0.4s ease';
+      if (el.eyebrow) {
+        el.eyebrow.style.opacity = '1';
+        el.eyebrow.style.clipPath = 'inset(0 100% 0 0)';
+      }
+      if (el.title) {
+        el.title.style.opacity = '1';
+        el.title.style.clipPath = 'inset(0 100% 0 0)';
+      }
+      if (el.copy) {
+        el.copy.style.opacity = '1';
+        el.copy.style.clipPath = 'inset(0 100% 0 0)';
+      }
+      if (el.aside) {
+        el.aside.style.opacity = '1';
+        el.aside.style.clipPath = 'inset(0 100% 0 0)';
+      }
+      if (el.atom) {
+        el.atom.style.opacity = '0';
+        el.atom.style.transition = 'opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
+      }
+      if (el.header) {
+        el.header.style.opacity = '0';
+        el.header.style.transition = 'opacity 0.4s ease';
       }
     }
 
@@ -359,17 +321,25 @@
       }
     }
 
+    /**
+     * 11 Active Multiplayer Collaborators covering every task
+     */
     initAgents() {
       const W = this.width;
       const H = this.height;
 
       this.agents = [
-        new SwarmAgent('AKS', '#F26A21', new Vec2(-80, H * 0.25)),
-        new SwarmAgent('Kernel', '#171717', new Vec2(W + 80, H * 0.15)),
-        new SwarmAgent('Syntax', '#242424', new Vec2(W * 0.3, -80)),
-        new SwarmAgent('Vector', '#E45B14', new Vec2(W + 90, H * 0.65)),
-        new SwarmAgent('Design', '#333333', new Vec2(W * 0.7, H + 80)),
-        new SwarmAgent('Core', '#1A1A1A', new Vec2(-90, H * 0.75))
+        new SwarmAgent('AKS', '#F26A21', new Vec2(-80, H * 0.25)),       // 1. Lead Architect (Burnt Orange)
+        new SwarmAgent('Kernel', '#171717', new Vec2(W + 80, H * 0.15)),  // 2. Systems (Charcoal)
+        new SwarmAgent('Syntax', '#242424', new Vec2(W * 0.3, -80)),      // 3. Code & Line 1 (Dark Charcoal)
+        new SwarmAgent('Type', '#D85816', new Vec2(-90, H * 0.45)),       // 4. Typography & Line 2 (Rust Orange)
+        new SwarmAgent('Vector', '#E45B14', new Vec2(W + 90, H * 0.65)),  // 5. Geometry & Atom Orbit (Deep Orange)
+        new SwarmAgent('Core', '#1A1A1A', new Vec2(-90, H * 0.75)),       // 6. Quantum Nucleus (Pitch Charcoal)
+        new SwarmAgent('Motion', '#2E2E2E', new Vec2(W * 0.85, -80)),     // 7. Dynamics & Orbit 2 (Charcoal)
+        new SwarmAgent('Design', '#333333', new Vec2(W * 0.55, H + 80)),  // 8. Description Frame (Medium Charcoal)
+        new SwarmAgent('Inspect', '#F26A21', new Vec2(-80, H * 0.85)),    // 9. Description Typing (Orange)
+        new SwarmAgent('Grid', '#202020', new Vec2(W + 90, H * 0.85)),    // 10. Aside Card Frame (Deep Charcoal)
+        new SwarmAgent('Pixel', '#B8450A', new Vec2(W * 0.75, H + 80))    // 11. Aside Typing & CTA (Warm Amber)
       ];
     }
 
@@ -411,9 +381,10 @@
       document.body.style.overflow = '';
       const hero = document.querySelector('.hero');
       if (hero) {
-        const els = hero.querySelectorAll('.eyebrow, .hero-title, .hero-copy, .hero-aside, .hero-art');
+        const els = hero.querySelectorAll('.eyebrow, .hero-title, .hero-bottom, .hero-copy, .hero-aside, .hero-art');
         els.forEach((el) => {
           el.style.opacity = '1';
+          el.style.clipPath = '';
           el.style.transform = '';
           el.style.transition = '';
         });
@@ -429,7 +400,7 @@
       const elapsed = now - this.startTime;
       const progress = Math.min(elapsed / this.duration, 1);
 
-      this.carets = []; // Reset active carets for this frame
+      this.carets = []; // Reset active typing carets for this frame
       this.updateChoreography(elapsed);
       this.render();
 
@@ -444,13 +415,19 @@
       const W = this.width;
       const H = this.height;
       const r = this.rects;
+      const el = this.elements;
 
-      const ag0 = this.agents[0]; // AKS
-      const ag1 = this.agents[1]; // Kernel
-      const ag2 = this.agents[2]; // Syntax
-      const ag3 = this.agents[3]; // Vector
-      const ag4 = this.agents[4]; // Design
-      const ag5 = this.agents[5]; // Core
+      const ag0 = this.agents[0];  // AKS
+      const ag1 = this.agents[1];  // Kernel
+      const ag2 = this.agents[2];  // Syntax
+      const ag3 = this.agents[3];  // Type
+      const ag4 = this.agents[4];  // Vector
+      const ag5 = this.agents[5];  // Core
+      const ag6 = this.agents[6];  // Motion
+      const ag7 = this.agents[7];  // Design
+      const ag8 = this.agents[8];  // Inspect
+      const ag9 = this.agents[9];  // Grid
+      const ag10 = this.agents[10]; // Pixel
 
       // --- PHASE 1: Entry & Flocking (0 - 450ms) ---
       if (elapsed < 450) {
@@ -460,148 +437,170 @@
         ag0.setTarget(W * 0.22, H * 0.26, 18, 0.09);
         ag1.setTarget(W * 0.45, H * 0.32, 18, 0.09);
         ag2.setTarget(W * 0.35, H * 0.42, 18, 0.09);
-        ag3.setTarget(W * 0.72, H * 0.38, 18, 0.09);
-        ag4.setTarget(W * 0.55, H * 0.65, 18, 0.09);
+        ag3.setTarget(W * 0.28, H * 0.52, 18, 0.09);
+        ag4.setTarget(W * 0.72, H * 0.38, 18, 0.09);
         ag5.setTarget(W * 0.68, H * 0.55, 18, 0.09);
+        ag6.setTarget(W * 0.82, H * 0.45, 18, 0.09);
+        ag7.setTarget(W * 0.25, H * 0.72, 18, 0.09);
+        ag8.setTarget(W * 0.38, H * 0.76, 18, 0.09);
+        ag9.setTarget(W * 0.72, H * 0.75, 18, 0.09);
+        ag10.setTarget(W * 0.82, H * 0.82, 18, 0.09);
       }
 
-      // --- PHASE 2: Type Eyebrow & Reconstruct Headline (450 - 1800ms) ---
-      else if (elapsed < 1800) {
-        const p = (elapsed - 450) / 1350;
+      // --- PHASE 2: Eyebrow & Headline Synchronous Frame + Text Reveal (450 - 1700ms) ---
+      else if (elapsed < 1700) {
+        // 1. Eyebrow Frame & Typing (450 - 1100ms)
+        if (r.eyebrow && el.eyebrow) {
+          const ebP = Math.min(Math.max((elapsed - 450) / 650, 0), 1);
+          this.ops.eyebrowBox = ebP;
+          el.eyebrow.style.clipPath = `inset(0 ${Math.max(0, (1 - ebP) * 100)}% 0 0)`;
 
-        // 1. Eyebrow Typing: AKS types "IMCA STUDENT · DEVELOPER · BUILDER"
-        if (this.typing.eyebrow && r.eyebrow) {
-          const ebP = Math.min(Math.max((elapsed - 450) / 750, 0), 1);
-          const totalChars = this.typing.eyebrow.chars.length;
-          const targetCount = Math.floor(totalChars * ebP);
-          const lastChar = this.typing.eyebrow.setCount(targetCount);
-
-          this.ops.eyebrowBox = Math.min(ebP * 1.3, 1);
-
-          if (lastChar) {
-            const cr = lastChar.getBoundingClientRect();
-            ag0.setTarget(cr.right + 2, cr.top + cr.height / 2, 16, 0.15);
-            this.carets.push({ x: cr.right, y: cr.top, h: cr.height, color: '#F26A21' });
-          } else {
-            ag0.setTarget(r.eyebrow.x, r.eyebrow.y + r.eyebrow.height / 2, 14, 0.1);
+          const ebRight = r.eyebrow.x + r.eyebrow.width * ebP;
+          ag0.setTarget(ebRight + 3, r.eyebrow.y + r.eyebrow.height * 0.5, 16, 0.15);
+          if (ebP > 0 && ebP < 1) {
+            this.carets.push({ x: ebRight, y: r.eyebrow.y, h: r.eyebrow.height, color: '#F26A21' });
           }
         }
 
-        // 2. Headline: Kernel drags bounding frame (700ms - 1300ms)
-        if (r.title) {
+        // 2. Headline Frame Drag (650 - 1450ms)
+        if (r.title && el.title) {
+          const titleP = Math.min(Math.max((elapsed - 650) / 800, 0), 1);
+          this.ops.titleBox = titleP;
+          el.title.style.clipPath = `inset(0 ${Math.max(0, (1 - titleP) * 100)}% 0 0)`;
+
           const tX = r.title.x;
           const tY = r.title.y;
           const tW = r.title.width;
           const tH = r.title.height;
+          const leadRight = tX + tW * titleP;
 
-          const boxP = Math.min(Math.max((elapsed - 650) / 600, 0), 1);
-          this.ops.titleBox = boxP;
-          ag1.setTarget(tX + tW * boxP, tY + tH * boxP, 16, 0.1);
-        }
+          // Kernel drags bottom-right corner handle of title frame
+          ag1.setTarget(leadRight, tY + tH * titleP, 16, 0.12);
 
-        // 3. Headline Typing: Syntax clicks into title and types "I build digital things." (900ms - 1800ms)
-        if (this.typing.title && r.title && elapsed > 850) {
-          const titleP = Math.min(Math.max((elapsed - 850) / 950, 0), 1);
-          const totalChars = this.typing.title.chars.length;
-          const targetCount = Math.floor(totalChars * titleP);
-          const lastChar = this.typing.title.setCount(targetCount);
+          // Syntax types Line 1
+          ag2.setTarget(leadRight, tY + tH * 0.3, 18, 0.15);
+          // Type types Line 2 ("digital things.")
+          ag3.setTarget(leadRight, tY + tH * 0.75, 18, 0.15);
 
-          if (lastChar) {
-            const cr = lastChar.getBoundingClientRect();
-            ag2.setTarget(cr.right + 3, cr.top + cr.height / 2, 18, 0.18);
-            this.carets.push({ x: cr.right, y: cr.top, h: cr.height, color: '#F26A21' });
-          } else {
-            ag2.setTarget(r.title.x, r.title.y + 20, 16, 0.12);
+          if (titleP > 0 && titleP < 1) {
+            this.carets.push({ x: leadRight, y: tY + tH * 0.15, h: tH * 0.35, color: '#F26A21' });
+            this.carets.push({ x: leadRight, y: tY + tH * 0.55, h: tH * 0.4, color: '#171717' });
           }
         }
 
-        // Pre-position atom specialists
+        // Pre-position Atom team
         if (r.atom) {
-          ag3.setTarget(r.atom.cx - 50, r.atom.cy - 50, 12, 0.08);
-          ag5.setTarget(r.atom.cx + 50, r.atom.cy + 50, 12, 0.08);
+          ag4.setTarget(r.atom.cx - 50, r.atom.cy - 50, 12, 0.08);
+          ag5.setTarget(r.atom.cx, r.atom.cy, 12, 0.08);
+          ag6.setTarget(r.atom.cx + 50, r.atom.cy + 50, 12, 0.08);
         }
       }
 
-      // --- PHASE 3: Type Hero Copy & Assemble 3D Atom (1800 - 3100ms) ---
+      // --- PHASE 3: Description, Aside Card & 3D Atom Synchronous Construction (1700 - 3100ms) ---
       else if (elapsed < 3100) {
-        const p = (elapsed - 1800) / 1300;
+        // Lock Eyebrow & Title to 100% complete
+        if (el.eyebrow) el.eyebrow.style.clipPath = '';
+        if (el.title) el.title.style.clipPath = '';
+        this.ops.eyebrowBox = 1;
+        this.ops.titleBox = 1;
 
-        // Finish any remaining title characters
-        if (this.typing.title) this.typing.title.setCount(this.typing.title.chars.length);
-        if (this.typing.eyebrow) this.typing.eyebrow.setCount(this.typing.eyebrow.chars.length);
+        const p = (elapsed - 1700) / 1400;
 
-        // 1. Atom precision assembly: Vector orbits, Core clicks nucleus into place
-        if (r.atom) {
+        // 1. Description (.hero-copy) Synchronous Frame & Text Reveal (1700 - 2700ms)
+        if (r.copy && el.copy) {
+          const copyP = Math.min(Math.max((elapsed - 1700) / 1000, 0), 1);
+          this.ops.copyBox = copyP;
+          el.copy.style.clipPath = `inset(0 ${Math.max(0, (1 - copyP) * 100)}% 0 0)`;
+
+          const copyRight = r.copy.x + r.copy.width * copyP;
+          const copyBottom = r.copy.y + r.copy.height;
+
+          // Design drags frame corner
+          ag7.setTarget(copyRight, copyBottom, 16, 0.12);
+          // Inspect leads the typing reveal edge with caret
+          ag8.setTarget(copyRight, r.copy.y + r.copy.height * 0.5, 18, 0.15);
+
+          if (copyP > 0 && copyP < 1) {
+            this.carets.push({ x: copyRight, y: r.copy.y, h: r.copy.height, color: '#F26A21' });
+          }
+        }
+
+        // 2. Aside Card (.hero-aside) Synchronous Frame & Detail Reveal (1900 - 2900ms)
+        if (r.aside && el.aside) {
+          const asideP = Math.min(Math.max((elapsed - 1900) / 1000, 0), 1);
+          this.ops.asideBox = asideP;
+          el.aside.style.clipPath = `inset(0 ${Math.max(0, (1 - asideP) * 100)}% 0 0)`;
+
+          const asideRight = r.aside.x + r.aside.width * asideP;
+          const asideBottom = r.aside.y + r.aside.height;
+
+          // Grid drags frame corner
+          ag9.setTarget(asideRight, asideBottom, 16, 0.12);
+          // Pixel leads detail typing & clicks CTA link
+          ag10.setTarget(asideRight, r.aside.y + r.aside.height * 0.65, 18, 0.15);
+          ag10.clicking = asideP > 0.8 && asideP < 0.95;
+
+          if (asideP > 0 && asideP < 1) {
+            this.carets.push({ x: asideRight, y: r.aside.y, h: r.aside.height, color: '#171717' });
+          }
+        }
+
+        // 3. Atom Precision Construction: Vector, Core & Motion (1700 - 2900ms)
+        if (r.atom && el.atom) {
           this.ops.atomRings = Math.min(p * 1.3, 1);
           this.ops.atomCrosshair = Math.min(p * 1.6, 1);
+          this.ops.atomOpacity = Math.min(p * 1.5, 1);
+          el.atom.style.opacity = String(this.ops.atomOpacity);
 
-          const angle = p * Math.PI * 2;
-          const radius = Math.min(r.atom.width, r.atom.height) * 0.35;
-          ag3.setTarget(r.atom.cx + Math.cos(angle) * radius, r.atom.cy + Math.sin(angle) * radius, 16, 0.15);
+          const radius = Math.min(r.atom.width, r.atom.height) * 0.38;
+          const angle1 = p * Math.PI * 2;
+          const angle2 = -p * Math.PI * 2;
+
+          // Vector orbits outer ring
+          ag4.setTarget(r.atom.cx + Math.cos(angle1) * radius, r.atom.cy + Math.sin(angle1) * radius, 16, 0.15);
+          // Motion orbits inner inclined ring
+          ag6.setTarget(r.atom.cx + Math.cos(angle2) * (radius * 0.6), r.atom.cy + Math.sin(angle2) * (radius * 0.6), 16, 0.15);
+          // Core seats nucleus with precision click
           ag5.setTarget(r.atom.cx, r.atom.cy, 12, 0.1);
-          ag5.clicking = p > 0.3 && p < 0.75;
-
-          if (p > 0.35) {
-            const atomEl = document.querySelector('.hero .hero-art');
-            if (atomEl) atomEl.style.opacity = '1';
-          }
+          ag5.clicking = p > 0.35 && p < 0.75;
         }
 
-        // 2. Type Hero Copy: Design streams text character-by-character
-        if (this.typing.copy && r.copy) {
-          const copyP = Math.min(Math.max((elapsed - 1800) / 1000, 0), 1);
-          const totalChars = this.typing.copy.chars.length;
-          const targetCount = Math.floor(totalChars * copyP);
-          const lastChar = this.typing.copy.setCount(targetCount);
-
-          this.ops.bottomBoxes = Math.min(copyP * 1.2, 1);
-
-          if (lastChar) {
-            const cr = lastChar.getBoundingClientRect();
-            ag4.setTarget(cr.right + 2, cr.top + cr.height / 2, 16, 0.15);
-            this.carets.push({ x: cr.right, y: cr.top, h: cr.height, color: '#171717' });
-          }
-        }
-
-        // 3. Type Hero Aside & Gateway Link: AKS types exploring info
-        if (this.typing.aside && r.aside && elapsed > 2000) {
-          const asideP = Math.min(Math.max((elapsed - 2000) / 900, 0), 1);
-          const totalChars = this.typing.aside.chars.length;
-          const targetCount = Math.floor(totalChars * asideP);
-          const lastChar = this.typing.aside.setCount(targetCount);
-
-          if (lastChar) {
-            const cr = lastChar.getBoundingClientRect();
-            ag0.setTarget(cr.right + 2, cr.top + cr.height / 2, 16, 0.15);
-            this.carets.push({ x: cr.right, y: cr.top, h: cr.height, color: '#F26A21' });
-          }
-        }
-
-        // Reveal Site Header
-        const headerEl = document.querySelector('.site-header');
-        if (headerEl) headerEl.style.opacity = '1';
+        // Header reveals smoothly
+        if (el.header) el.header.style.opacity = '1';
       }
 
-      // --- PHASE 4: Exit & Last-Frame Overlay Transition (3000 - 4000ms) ---
+      // --- PHASE 4: Exit & Last-Frame Overlay Transition (3100 - 4200ms) ---
       else {
-        const p = Math.min((elapsed - 3000) / 1000, 1);
+        // Normalize all elements to 100% visible
+        if (el.eyebrow) el.eyebrow.style.clipPath = '';
+        if (el.title) el.title.style.clipPath = '';
+        if (el.copy) el.copy.style.clipPath = '';
+        if (el.aside) el.aside.style.clipPath = '';
+        if (el.atom) el.atom.style.opacity = '1';
 
-        // Ensure all remaining characters are 100% visible
-        if (this.typing.copy) this.typing.copy.setCount(this.typing.copy.chars.length);
-        if (this.typing.aside) this.typing.aside.setCount(this.typing.aside.chars.length);
+        this.ops.eyebrowBox = 1;
+        this.ops.titleBox = 1;
+        this.ops.copyBox = 1;
+        this.ops.asideBox = 1;
 
+        const p = Math.min((elapsed - 3100) / 1100, 1);
         this.ops.guidesAlpha = Math.max(0, 1 - p * 2.5);
 
-        // Cursors accelerate off screen to natural exit boundaries
-        ag0.setTarget(-150, H * 0.2, 26, 0.09); // Left
-        ag1.setTarget(W + 150, -80, 28, 0.09); // Top-right
-        ag2.setTarget(W * 0.35, -150, 24, 0.09); // Top
-        ag3.setTarget(W + 170, H * 0.45, 26, 0.09); // Right
-        ag4.setTarget(W * 0.6, H + 150, 24, 0.09); // Bottom
-        ag5.setTarget(-150, H * 0.8, 26, 0.09); // Bottom-left
+        // All 11 cursors accelerate outwards to screen boundaries in a coordinated sweep
+        ag0.setTarget(-160, H * 0.15, 26, 0.09); // Top-left
+        ag1.setTarget(W + 160, -80, 28, 0.09);   // Top-right
+        ag2.setTarget(W * 0.35, -160, 24, 0.09); // Top
+        ag3.setTarget(-160, H * 0.45, 26, 0.09); // Left
+        ag4.setTarget(W + 180, H * 0.45, 26, 0.09); // Right
+        ag5.setTarget(-160, H * 0.8, 26, 0.09);  // Bottom-left
+        ag6.setTarget(W * 0.85, -160, 26, 0.09); // Top-right
+        ag7.setTarget(W * 0.4, H + 160, 24, 0.09); // Bottom
+        ag8.setTarget(-160, H * 0.9, 26, 0.09);  // Bottom-left
+        ag9.setTarget(W + 160, H * 0.85, 26, 0.09); // Bottom-right
+        ag10.setTarget(W * 0.85, H + 160, 24, 0.09); // Bottom
 
-        // Activate last-frame overlay at 45% of exit phase (~3450ms) for smooth handoff
-        if (p > 0.45) {
+        // Activate last-frame overlay at 3450ms (~35% of exit) to seamlessly bridge handoff
+        if (p > 0.35) {
           if (this.overlay) this.overlay.classList.add('is-last-frame');
           if (this.canvas) this.canvas.classList.add('is-exiting');
         }
@@ -683,38 +682,38 @@
         );
       }
 
-      // 5. Hero Bottom Bounding Guides
-      if (this.ops.bottomBoxes > 0) {
-        if (r.copy) {
-          this.drawBoundingBox(
-            r.copy.x - 6,
-            r.copy.y - 4,
-            r.copy.width + 12,
-            r.copy.height + 8,
-            this.ops.bottomBoxes,
-            '#242424',
-            'STATEMENT'
-          );
-        }
-        if (r.aside) {
-          this.drawBoundingBox(
-            r.aside.x - 6,
-            r.aside.y - 4,
-            r.aside.width + 12,
-            r.aside.height + 8,
-            this.ops.bottomBoxes,
-            '#F26A21',
-            'GATEWAY'
-          );
-        }
+      // 5. Description (.hero-copy) Bounding Box & Dimensions
+      if (this.ops.copyBox > 0 && r.copy) {
+        this.drawBoundingBox(
+          r.copy.x - 8,
+          r.copy.y - 6,
+          r.copy.width + 16,
+          r.copy.height + 12,
+          this.ops.copyBox,
+          '#242424',
+          `STATEMENT · ${Math.round(r.copy.width)}px`
+        );
       }
 
-      // 6. Draw Active Typing Carets
+      // 6. Aside Card (.hero-aside) Bounding Box & Dimensions
+      if (this.ops.asideBox > 0 && r.aside) {
+        this.drawBoundingBox(
+          r.aside.x - 8,
+          r.aside.y - 6,
+          r.aside.width + 16,
+          r.aside.height + 12,
+          this.ops.asideBox,
+          '#F26A21',
+          'GATEWAY · SELECTED WORK'
+        );
+      }
+
+      // 7. Active Typing Carets
       this.carets.forEach((c) => {
         this.drawCaret(c.x, c.y, c.h, c.color);
       });
 
-      // 7. Render Multiplayer Cursors
+      // 8. Render All 11 Multiplayer Cursors
       this.agents.forEach(ag => ag.render(ctx));
 
       ctx.restore();
@@ -856,17 +855,13 @@
         this.overlay.classList.add('is-last-frame');
       }
 
-      // Restore clean original HTML across all typed elements under the silky overlay
-      if (this.typing.eyebrow) this.typing.eyebrow.restore();
-      if (this.typing.title) this.typing.title.restore();
-      if (this.typing.copy) this.typing.copy.restore();
-      if (this.typing.aside) this.typing.aside.restore();
-
+      // Establish clean permanent styles for all hero elements under the soft veil
       const hero = document.querySelector('.hero');
       if (hero) {
-        const els = hero.querySelectorAll('.eyebrow, .hero-title, .hero-copy, .hero-aside, .hero-art');
+        const els = hero.querySelectorAll('.eyebrow, .hero-title, .hero-bottom, .hero-copy, .hero-aside, .hero-art');
         els.forEach((el) => {
           el.style.opacity = '1';
+          el.style.clipPath = '';
           el.style.transform = '';
           el.style.transition = '';
         });
