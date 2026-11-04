@@ -37,6 +37,18 @@
   will-change: opacity;
 }
 
+/* 3. Character-by-Character Typing Support */
+.swarm-char {
+  display: inline;
+  transition: opacity 0.05s ease;
+}
+
+/* Suppress pseudo-element duplicates while character spans are being actively typed */
+body.swarm-typing-active .title-outline::before {
+  opacity: 0 !important;
+  display: none !important;
+}
+
 /* Activated on the final frame to deliver a butter-smooth crossfade */
 .hero-swarm-overlay.is-last-frame {
   opacity: 1;
