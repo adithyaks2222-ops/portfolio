@@ -223,7 +223,7 @@
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.rafId = null;
       this.startTime = null;
-      this.duration = 4400; // tuned cinematic duration for natural typing (ms)
+      this.duration = 4000; // tuned cinematic duration for natural typing & smooth last-frame overlay (ms)
       this.agents = [];
       this.hasPlayed = false;
       this.isFinished = false;
@@ -582,27 +582,27 @@
         if (headerEl) headerEl.style.opacity = '1';
       }
 
-      // --- PHASE 4: Exit & Seamless Handoff (3100 - 4400ms) ---
+      // --- PHASE 4: Exit & Last-Frame Overlay Transition (3000 - 4000ms) ---
       else {
-        const p = (elapsed - 3100) / 1300;
+        const p = Math.min((elapsed - 3000) / 1000, 1);
 
         // Ensure all remaining characters are 100% visible
         if (this.typing.copy) this.typing.copy.setCount(this.typing.copy.chars.length);
         if (this.typing.aside) this.typing.aside.setCount(this.typing.aside.chars.length);
 
-        this.ops.guidesAlpha = Math.max(0, 1 - p * 2.2);
+        this.ops.guidesAlpha = Math.max(0, 1 - p * 2.5);
 
         // Cursors accelerate off screen to natural exit boundaries
-        ag0.setTarget(-140, H * 0.2, 24, 0.08); // Left
-        ag1.setTarget(W + 140, -80, 26, 0.08); // Top-right
-        ag2.setTarget(W * 0.35, -140, 22, 0.08); // Top
-        ag3.setTarget(W + 160, H * 0.45, 24, 0.08); // Right
-        ag4.setTarget(W * 0.6, H + 140, 22, 0.08); // Bottom
-        ag5.setTarget(-140, H * 0.8, 24, 0.08); // Bottom-left
+        ag0.setTarget(-150, H * 0.2, 26, 0.09); // Left
+        ag1.setTarget(W + 150, -80, 28, 0.09); // Top-right
+        ag2.setTarget(W * 0.35, -150, 24, 0.09); // Top
+        ag3.setTarget(W + 170, H * 0.45, 26, 0.09); // Right
+        ag4.setTarget(W * 0.6, H + 150, 24, 0.09); // Bottom
+        ag5.setTarget(-150, H * 0.8, 26, 0.09); // Bottom-left
 
-        // Fade overlay & canvas
-        if (p > 0.4) {
-          if (this.overlay) this.overlay.classList.add('is-exiting');
+        // Activate last-frame overlay at 45% of exit phase (~3450ms) for smooth handoff
+        if (p > 0.45) {
+          if (this.overlay) this.overlay.classList.add('is-last-frame');
           if (this.canvas) this.canvas.classList.add('is-exiting');
         }
       }
@@ -851,43 +851,56 @@
 
       this.isFinished = true;
 
-      // Restore clean original HTML across all typed elements
+      // Ensure last-frame overlay is established for a butter-smooth transition
+      if (this.overlay) {
+        this.overlay.classList.add('is-last-frame');
+      }
+
+      // Restore clean original HTML across all typed elements under the silky overlay
       if (this.typing.eyebrow) this.typing.eyebrow.restore();
       if (this.typing.title) this.typing.title.restore();
       if (this.typing.copy) this.typing.copy.restore();
       if (this.typing.aside) this.typing.aside.restore();
 
+      const hero = document.querySelector('.hero');
+      if (hero) {
+        const els = hero.querySelectorAll('.eyebrow, .hero-title, .hero-copy, .hero-aside, .hero-art');
+        els.forEach((el) => {
+          el.style.opacity = '1';
+          el.style.transform = '';
+          el.style.transition = '';
+        });
+      }
+      const siteHeader = document.querySelector('.site-header');
+      if (siteHeader) {
+        siteHeader.style.opacity = '1';
+        siteHeader.style.transition = '';
+      }
+
+      // Smoothly dissolve the last-frame overlay out into the live interactive website
       setTimeout(() => {
-        if (this.overlay && this.overlay.parentNode) {
-          this.overlay.parentNode.removeChild(this.overlay);
-          this.overlay = null;
-        }
-        if (this.canvas && this.canvas.parentNode) {
-          this.canvas.parentNode.removeChild(this.canvas);
-          this.canvas = null;
+        if (this.overlay) {
+          this.overlay.classList.remove('is-last-frame');
+          this.overlay.classList.add('is-dissolving');
         }
 
-        document.body.style.overflow = '';
+        setTimeout(() => {
+          if (this.overlay && this.overlay.parentNode) {
+            this.overlay.parentNode.removeChild(this.overlay);
+            this.overlay = null;
+          }
+          if (this.canvas && this.canvas.parentNode) {
+            this.canvas.parentNode.removeChild(this.canvas);
+            this.canvas = null;
+          }
 
-        const hero = document.querySelector('.hero');
-        if (hero) {
-          const els = hero.querySelectorAll('.eyebrow, .hero-title, .hero-copy, .hero-aside, .hero-art');
-          els.forEach((el) => {
-            el.style.opacity = '1';
-            el.style.transform = '';
-            el.style.transition = '';
-          });
-        }
-        const siteHeader = document.querySelector('.site-header');
-        if (siteHeader) {
-          siteHeader.style.opacity = '1';
-          siteHeader.style.transition = '';
-        }
+          document.body.style.overflow = '';
 
-        if (typeof this.onCompleteCallback === 'function') {
-          this.onCompleteCallback();
-        }
-      }, 500);
+          if (typeof this.onCompleteCallback === 'function') {
+            this.onCompleteCallback();
+          }
+        }, 550);
+      }, 120);
     }
   }
 

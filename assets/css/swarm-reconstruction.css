@@ -4,34 +4,48 @@
    Editorial palette: Warm Paper (#F5F4EF) · Charcoal (#171717 / #242424) · Burnt Orange (#F26A21)
    ========================================================================== */
 
-.hero-swarm-overlay {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: #F5F4EF;
-  z-index: 998; /* Below preloader (999999), below header (1000), above hero section */
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity;
-}
-
+/* 1. Interactive Drawing Canvas: Sits above hero text so cursors, carets & boxes float on top */
 .hero-swarm-canvas {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 999; /* Above overlay, below header */
+  z-index: 1005; /* Above hero text, below preloader (999999) */
   pointer-events: none;
   opacity: 1;
   transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity;
 }
 
-.hero-swarm-overlay.is-exiting,
 .hero-swarm-canvas.is-exiting {
   opacity: 0;
+}
+
+/* 2. Last-Frame Cinematic Cross-Fade Overlay: Soft translucent paper veil bridging the handoff */
+.hero-swarm-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(245, 244, 239, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1004; /* Above hero, underneath cursor canvas */
+  pointer-events: none;
+  opacity: 0; /* Fully transparent during build so live typing is 100% visible */
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity;
+}
+
+/* Activated on the final frame to deliver a butter-smooth crossfade */
+.hero-swarm-overlay.is-last-frame {
+  opacity: 1;
+}
+
+/* Dissolving out to reveal the interactive live page */
+.hero-swarm-overlay.is-dissolving {
+  opacity: 0;
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Accessibility: when user prefers reduced motion, hide overlay immediately */
