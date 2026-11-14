@@ -4,7 +4,23 @@
    Editorial palette: Warm Paper (#F5F4EF) · Charcoal (#171717 / #242424) · Burnt Orange (#F26A21)
    ========================================================================== */
 
-/* 1. Interactive Drawing Canvas: Sits above hero text so cursors, carets & boxes float on top */
+/* 1. Prevent any hero text or elements from showing before swarm typing starts */
+body.swarm-pending .hero .eyebrow,
+body.swarm-pending .hero .hero-title,
+body.swarm-pending .hero .hero-bottom,
+body.swarm-pending .hero .hero-copy,
+body.swarm-pending .hero .hero-aside,
+body.swarm-pending .hero .hero-art {
+  opacity: 0 !important;
+}
+
+body.swarm-typing-active .status-dot.swarm-hidden,
+body.swarm-typing-active .title-outline::before {
+  opacity: 0 !important;
+  display: none !important;
+}
+
+/* 2. Interactive Drawing Canvas: Sits above hero text so cursors, carets & boxes float on top */
 .hero-swarm-canvas {
   position: fixed;
   inset: 0;
@@ -21,7 +37,7 @@
   opacity: 0;
 }
 
-/* 2. Last-Frame Cinematic Cross-Fade Overlay: Soft translucent paper veil bridging the handoff */
+/* 3. Last-Frame Cinematic Cross-Fade Overlay: Soft translucent paper veil bridging the handoff */
 .hero-swarm-overlay {
   position: fixed;
   inset: 0;
@@ -37,17 +53,11 @@
   will-change: opacity;
 }
 
-/* 3. Character-by-Character Typing Support with Soft Blooming */
+/* 4. Character-by-Character Typing Support with Soft Blooming */
 .swarm-char {
   display: inline;
   transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity;
-}
-
-/* Suppress pseudo-element duplicates while character spans are being actively typed */
-body.swarm-typing-active .title-outline::before {
-  opacity: 0 !important;
-  display: none !important;
 }
 
 /* Activated on the final frame to deliver a butter-smooth crossfade */

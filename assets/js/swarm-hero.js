@@ -249,6 +249,14 @@
         aside: null
       };
 
+      // Centered Bounding Frames (Exact union bounds with balanced padding)
+      this.frames = {
+        eyebrow: null,
+        title: null,
+        copy: null,
+        aside: null
+      };
+
       // Active Typing Carets
       this.carets = [];
 
@@ -314,6 +322,7 @@
     setupDOM() {
       window.scrollTo(0, 0);
       document.body.style.overflow = 'hidden';
+      document.body.classList.remove('swarm-pending');
       document.body.classList.add('swarm-typing-active');
 
       // 1. Last-Frame Overlay (starts transparent so live building is 100% visible)
@@ -368,24 +377,57 @@
     setupTypingTrackers() {
       const el = this.elements;
 
+      // Status dot and text link underline suppression before typing starts
+      const dot = el.eyebrow ? el.eyebrow.querySelector('.status-dot') : null;
+      if (dot) {
+        dot.classList.add('swarm-hidden');
+        dot.style.opacity = '0';
+        dot.style.transition = 'opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
+      }
+
+      if (el.aside) {
+        el.aside.style.borderLeftColor = 'transparent';
+        el.aside.style.transition = 'border-color 0.4s ease';
+      }
+
+      const asideLink = el.aside ? el.aside.querySelector('.text-link') : null;
+      if (asideLink) {
+        asideLink.style.borderBottomColor = 'transparent';
+        asideLink.style.transition = 'border-color 0.3s ease';
+      }
+
       const wrapCharsInTextNode = (textNode, segName, charList) => {
-        const text = textNode.nodeValue;
+        let text = textNode.nodeValue;
         if (!text || text.length === 0) return;
-        // Avoid standalone inter-tag newline whitespace producing collapsed empty boxes
-        if (text.trim().length === 0 && text.indexOf('\n') !== -1) return;
+
+        // If this tracker has no characters yet, strip leading whitespace/indentation
+        if (charList.length === 0) {
+          text = text.trimStart();
+          if (text.length === 0) {
+            if (textNode.parentNode) textNode.parentNode.removeChild(textNode);
+            return;
+          }
+        } else if (text.trim().length === 0) {
+          // If purely whitespace between existing words, normalize to a single space
+          text = ' ';
+        }
 
         const frag = document.createDocumentFragment();
         for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === '\n' || ch === '\r' || ch === '\t') continue;
           const span = document.createElement('span');
           span.className = 'swarm-char';
-          span.textContent = text[i];
+          span.textContent = ch;
           span.style.opacity = '0';
           span.style.display = 'inline';
           span.dataset.seg = segName;
           frag.appendChild(span);
           charList.push(span);
         }
-        textNode.parentNode.replaceChild(frag, textNode);
+        if (textNode.parentNode) {
+          textNode.parentNode.replaceChild(frag, textNode);
+        }
       };
 
       const createTracker = (targetEl, origHTML, chars) => {
@@ -428,6 +470,7 @@
           chars,
           rects: charRects,
           revealCount: 0,
+          onReveal: null,
           setCount(count) {
             const c = Math.min(Math.max(count, 0), chars.length);
             for (let i = 0; i < c; i++) {
@@ -437,6 +480,9 @@
               chars[i].style.opacity = '0';
             }
             this.revealCount = c;
+            if (typeof this.onReveal === 'function') {
+              this.onReveal(c);
+            }
             if (c > 0 && c <= chars.length) {
               return { span: chars[c - 1], rect: this.rects[c - 1] };
             }
@@ -452,10 +498,23 @@
       if (el.eyebrow) {
         const orig = el.eyebrow.innerHTML;
         const chars = [];
-        Array.from(el.eyebrow.childNodes).forEach(node => {
-          if (node.nodeType === 3) wrapCharsInTextNode(node, 'eyebrow', chars);
-        });
+        const walkEyebrow = (node) => {
+          if (node.nodeType === 3) {
+            wrapCharsInTextNode(node, 'eyebrow', chars);
+          } else if (node.nodeType === 1) {
+            if (node.classList.contains('status-dot')) return;
+            Array.from(node.childNodes).forEach(walkEyebrow);
+          }
+        };
+        Array.from(el.eyebrow.childNodes).forEach(walkEyebrow);
         this.trackers.eyebrow = createTracker(el.eyebrow, orig, chars);
+        this.trackers.eyebrow.onReveal = (count) => {
+          if (dot) {
+            dot.style.opacity = count > 0 ? '1' : '0';
+            if (count > 0) dot.classList.remove('swarm-hidden');
+            else dot.classList.add('swarm-hidden');
+          }
+        };
       }
 
       // 2. Title (split into Line 1 and Line 2 by <br>)
@@ -494,9 +553,21 @@
             wrapCharsInTextNode(node, isSentence2 ? 'copy-2' : 'copy-1', isSentence2 ? chars2 : chars1);
           } else if (node.nodeType === 1) {
             if (node.tagName === 'EM') {
-              Array.from(node.childNodes).forEach(child => {
-                if (child.nodeType === 3) wrapCharsInTextNode(child, 'copy-1', chars1);
-              });
+              const walkEm = (emChild) => {
+                if (emChild.nodeType === 3) {
+                  wrapCharsInTextNode(emChild, 'copy-1', chars1);
+                } else if (emChild.nodeType === 1) {
+                  Array.from(emChild.childNodes).forEach(walkEm);
+                }
+              };
+              Array.from(node.childNodes).forEach(walkEm);
+
+              // Preserve separating space between Sentence 1 and Sentence 2
+              const next = node.nextSibling;
+              if (next && next.nodeType === 3 && next.nodeValue.trim().length === 0) {
+                wrapCharsInTextNode(next, 'copy-1', chars1);
+              }
+
               isSentence2 = true;
               return;
             }
@@ -524,7 +595,90 @@
         Array.from(el.aside.childNodes).forEach(walkAside);
 
         this.trackers.aside = createTracker(el.aside, orig, chars);
+        this.trackers.aside.onReveal = (count) => {
+          if (el.aside) {
+            el.aside.style.borderLeftColor = count > 0 ? '' : 'transparent';
+          }
+          if (asideLink) {
+            asideLink.style.borderBottomColor = count >= chars.length ? '' : 'transparent';
+          }
+        };
       }
+
+      // Compute exact union bounds for all text blocks to build centered frames with balanced padding
+      const computeUnion = (trackerList) => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        trackerList.forEach(tr => {
+          if (!tr || !tr.rects) return;
+          tr.rects.forEach(r => {
+            if (r && (r.width > 0 || r.height > 0)) {
+              if (r.left < minX) minX = r.left;
+              if (r.top < minY) minY = r.top;
+              if (r.right > maxX) maxX = r.right;
+              if (r.bottom > maxY) maxY = r.bottom;
+            }
+          });
+        });
+        if (minX === Infinity) return null;
+        return {
+          left: minX,
+          top: minY,
+          right: maxX,
+          bottom: maxY,
+          width: maxX - minX,
+          height: maxY - minY,
+          cx: Math.round((minX + maxX) / 2),
+          cy: Math.round((minY + maxY) / 2)
+        };
+      };
+
+      const isMobile = window.innerWidth <= 768;
+      const makeCenteredFrame = (bounds, padX, padY) => {
+        if (!bounds) return null;
+        let x = Math.round(bounds.left - padX);
+        let y = Math.round(bounds.top - padY);
+        let width = Math.round(bounds.width + padX * 2);
+        let height = Math.round(bounds.height + padY * 2);
+
+        if (isMobile) {
+          const maxW = window.innerWidth - 24;
+          if (x < 12) {
+            x = 12;
+          }
+          if (width > maxW) {
+            width = maxW;
+          }
+        }
+
+        return {
+          x,
+          y,
+          width,
+          height,
+          right: x + width,
+          bottom: y + height,
+          cx: Math.round(x + width / 2),
+          cy: Math.round(y + height / 2)
+        };
+      };
+
+      // 1. Eyebrow bounds: also encompass status dot location if present
+      const eyeBounds = computeUnion([this.trackers.eyebrow]);
+      if (eyeBounds && dot) {
+        const dotR = dot.getBoundingClientRect();
+        if (dotR && dotR.left > 0) {
+          eyeBounds.left = Math.min(eyeBounds.left, Math.round(dotR.left));
+          eyeBounds.width = eyeBounds.right - eyeBounds.left;
+          eyeBounds.cx = Math.round((eyeBounds.left + eyeBounds.right) / 2);
+        }
+      }
+
+      this.frames = {
+        eyebrow: makeCenteredFrame(eyeBounds, 14, 7),
+        title: makeCenteredFrame(computeUnion([this.trackers.title1, this.trackers.title2]), 20, 14),
+        copy: makeCenteredFrame(computeUnion([this.trackers.copy1, this.trackers.copy2]), 18, 14),
+        aside: makeCenteredFrame(computeUnion([this.trackers.aside]), 18, 14)
+      };
     }
 
     resizeCanvas() {
@@ -610,12 +764,15 @@
 
     revealHeroImmediately() {
       document.body.style.overflow = '';
+      document.body.classList.remove('swarm-pending');
       document.body.classList.remove('swarm-typing-active');
 
       if (this.trackers) {
         if (this.trackers.eyebrow) this.trackers.eyebrow.restore();
         if (this.trackers.title1) this.trackers.title1.restore();
+        if (this.trackers.title2) this.trackers.title2.restore();
         if (this.trackers.copy1) this.trackers.copy1.restore();
+        if (this.trackers.copy2) this.trackers.copy2.restore();
         if (this.trackers.aside) this.trackers.aside.restore();
       }
 
@@ -628,6 +785,19 @@
           el.style.transform = '';
           el.style.transition = '';
         });
+        const dot = hero.querySelector('.status-dot');
+        if (dot) {
+          dot.classList.remove('swarm-hidden');
+          dot.style.opacity = '1';
+        }
+        const aside = hero.querySelector('.hero-aside');
+        if (aside) {
+          aside.style.borderLeftColor = '';
+        }
+        const link = hero.querySelector('.hero-aside .text-link');
+        if (link) {
+          link.style.borderBottomColor = '';
+        }
       }
       const siteHeader = document.querySelector('.site-header');
       if (siteHeader) {
@@ -669,9 +839,10 @@
       const el = this.elements;
       const tr = this.trackers;
 
-      // Safe viewport boundary clamping helper (ensures cursors stay strictly within viewport on mobile)
-      const clampX = (val, pad = 12) => Math.max(pad, Math.min(W - pad, val));
-      const clampY = (val, pad = 12) => Math.max(pad, Math.min(H - pad, val));
+      // Safe viewport boundary clamping helper (ensures cursors & badges stay strictly within viewport on mobile)
+      const maxPadRight = (W <= 768) ? 75 : 20;
+      const clampX = (val) => Math.max(16, Math.min(W - maxPadRight, val));
+      const clampY = (val) => Math.max(16, Math.min(H - 24, val));
 
       // Agents Map
       const agAKS = this.agents[0];     // Primary typing lead
@@ -739,56 +910,62 @@
       }
 
       // -------------------------------------------------------------
-      // INTERVAL 3: 650–900ms (Settling into positions & initial frame anchors)
+      // INTERVAL 3: 650–900ms (Settling into positions & initial frame creation)
       // -------------------------------------------------------------
       else if (elapsed < 900) {
         const pSettle = (elapsed - 650) / 250;
         const spSettle = smoothstep(pSettle);
-        this.ops.guidesAlpha = 0.35 + spSettle * 0.25;
+        this.ops.guidesAlpha = 0.35 + spSettle * 0.3;
 
         this.agents.forEach(ag => {
           ag.visible = true;
           ag.opacity = 1;
         });
 
-        // 1. Initial Frame Anchors (Support Cursors establish starting bounding handles)
-        if (r.title) {
-          const initW = Math.min(65, r.title.width * 0.18) * spSettle;
-          const initH = Math.min(40, r.title.height * 0.3) * spSettle;
-          this.ops.titleBox = spSettle * 0.15;
+        // 1. Initial Frame Creation: Support Cursors (Kernel, Design, Grid) pull open the centered frames
+        const fTitle = this.frames.title;
+        const fCopy = this.frames.copy;
+        const fAside = this.frames.aside;
+        const fEye = this.frames.eyebrow;
+
+        if (fTitle) {
+          this.ops.titleBox = spSettle;
           agKernel.clicking = true;
-          agKernel.setTarget(clampX(r.title.x + initW), clampY(r.title.y + initH), 0.11, 0.74, 18);
+          agKernel.setTarget(clampX(fTitle.x + fTitle.width * spSettle), clampY(fTitle.y + fTitle.height * spSettle), 0.12, 0.74, 20);
         }
-        if (r.copy) {
-          const initW = Math.min(55, r.copy.width * 0.15) * spSettle;
-          const initH = Math.min(32, r.copy.height * 0.28) * spSettle;
-          this.ops.copyBox = spSettle * 0.15;
+        if (fCopy) {
+          this.ops.copyBox = spSettle;
           agDesign.clicking = true;
-          agDesign.setTarget(clampX(r.copy.x + initW), clampY(r.copy.y + initH), 0.11, 0.74, 18);
+          agDesign.setTarget(clampX(fCopy.x + fCopy.width * spSettle), clampY(fCopy.y + fCopy.height * spSettle), 0.12, 0.74, 20);
         }
-        if (r.aside) {
-          const initW = Math.min(50, r.aside.width * 0.18) * spSettle;
-          const initH = Math.min(32, r.aside.height * 0.25) * spSettle;
-          this.ops.asideBox = spSettle * 0.15;
+        if (fAside) {
+          this.ops.asideBox = spSettle;
           agGrid.clicking = true;
-          agGrid.setTarget(clampX(r.aside.x + initW), clampY(r.aside.y + initH), 0.11, 0.74, 18);
+          agGrid.setTarget(clampX(fAside.x + fAside.width * spSettle), clampY(fAside.y + fAside.height * spSettle), 0.12, 0.74, 20);
         }
-        if (r.eyebrow) {
-          const initW = Math.min(45, r.eyebrow.width * 0.3) * spSettle;
-          this.ops.eyebrowBox = spSettle * 0.2;
+        if (fEye) {
+          this.ops.eyebrowBox = spSettle;
         }
 
         // Cursors settle right at character 0 coordinates with smooth cushioning
-        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + 2), clampY(r.eyebrow.y + r.eyebrow.height * 0.5), 0.11, 0.74, 18);
-        if (r.title) {
-          agSyntax.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.22), 0.11, 0.74, 18);
-          agType.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.72), 0.11, 0.74, 18);
+        if (tr.eyebrow && tr.eyebrow.rects[0]) {
+          agAKS.setTarget(clampX(tr.eyebrow.rects[0].left), clampY(tr.eyebrow.rects[0].top + tr.eyebrow.rects[0].height * 0.5), 0.11, 0.74, 18);
         }
-        if (r.copy) {
-          agInspect.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + 12), 0.11, 0.74, 18);
-          agPixel.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + r.copy.height * 0.55), 0.11, 0.74, 18);
+        if (tr.title1 && tr.title1.rects[0]) {
+          agSyntax.setTarget(clampX(tr.title1.rects[0].left), clampY(tr.title1.rects[0].top + tr.title1.rects[0].height * 0.55), 0.11, 0.74, 18);
         }
-        if (r.aside) agTrace.setTarget(clampX(r.aside.x + 2), clampY(r.aside.y + 14), 0.11, 0.74, 18);
+        if (tr.title2 && tr.title2.rects[0]) {
+          agType.setTarget(clampX(tr.title2.rects[0].left), clampY(tr.title2.rects[0].top + tr.title2.rects[0].height * 0.6), 0.11, 0.74, 18);
+        }
+        if (tr.copy1 && tr.copy1.rects[0]) {
+          agInspect.setTarget(clampX(tr.copy1.rects[0].left), clampY(tr.copy1.rects[0].top + tr.copy1.rects[0].height * 0.55), 0.11, 0.74, 18);
+        }
+        if (tr.copy2 && tr.copy2.rects[0]) {
+          agPixel.setTarget(clampX(tr.copy2.rects[0].left), clampY(tr.copy2.rects[0].top + tr.copy2.rects[0].height * 0.55), 0.11, 0.74, 18);
+        }
+        if (tr.aside && tr.aside.rects[0]) {
+          agTrace.setTarget(clampX(tr.aside.rects[0].left), clampY(tr.aside.rects[0].top + tr.aside.rects[0].height * 0.6), 0.11, 0.74, 18);
+        }
         if (r.atom) {
           agVector.setTarget(clampX(r.atom.cx - 35), clampY(r.atom.cy - 35), 0.09, 0.76, 16);
           agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 0.09, 0.76, 16);
@@ -796,12 +973,12 @@
       }
 
       // -------------------------------------------------------------
-      // INTERVAL 4: 900–2700ms (Letter-by-Letter Reconstruction, Central Timing Clock)
+      // INTERVAL 4: 900–2700ms (Letter-by-Letter Reconstruction Inside Centered Frames)
       // -------------------------------------------------------------
       else if (elapsed < 2700) {
         // Master clock progress strictly normalized across 1800ms
         const p = Math.min((elapsed - 900) / 1800, 1);
-        const sp = smoothstep(p); // Smooth organic curve for liquid frames and fluid cursor tracking
+        const sp = smoothstep(p);
         this.ops.guidesAlpha = 0.65;
 
         // Release initial click states
@@ -809,13 +986,33 @@
         agDesign.clicking = false;
         agGrid.clicking = false;
 
-        // A. Eyebrow Text & Frame Sizing
-        if (r.eyebrow && tr.eyebrow && tr.eyebrow.chars.length > 0) {
+        const fTitle = this.frames.title;
+        const fCopy = this.frames.copy;
+        const fAside = this.frames.aside;
+        const fEye = this.frames.eyebrow;
+
+        // Frames are fully open to their exact centered padding so ALL typed text stays 100% inside
+        this.ops.eyebrowBox = 1;
+        this.ops.titleBox = 1;
+        this.ops.copyBox = 1;
+        this.ops.asideBox = 1;
+
+        // Support cursors actively hold and adjust the bottom-right corner handles
+        if (fTitle) {
+          agKernel.setTarget(clampX(fTitle.x + fTitle.width), clampY(fTitle.y + fTitle.height), 0.12, 0.74, 20);
+        }
+        if (fCopy) {
+          agDesign.setTarget(clampX(fCopy.x + fCopy.width), clampY(fCopy.y + fCopy.height), 0.12, 0.74, 20);
+        }
+        if (fAside) {
+          agGrid.setTarget(clampX(fAside.x + fAside.width), clampY(fAside.y + fAside.height), 0.12, 0.74, 20);
+        }
+
+        // A. Eyebrow Text Typing
+        if (tr.eyebrow && tr.eyebrow.chars.length > 0) {
           const total = tr.eyebrow.chars.length;
           const count = Math.min(total, Math.floor(p * total) + 1);
           const { rect } = tr.eyebrow.setCount(count);
-          this.ops.eyebrowBox = 0.2 + sp * 0.8;
-
           if (rect) {
             agAKS.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.5), 0.15, 0.72, 22);
             if (p < 0.98) {
@@ -824,96 +1021,65 @@
           }
         }
 
-        // B. Headline Lines 1 & 2 + Support Frame Adjuster (Kernel)
-        if (r.title) {
-          // Kernel expands the Title Frame smoothly in sync with typing
-          const frameP = 0.15 + sp * 0.85;
-          this.ops.titleBox = frameP;
-          const curW = r.title.width * frameP;
-          const curH = r.title.height * frameP;
-          agKernel.setTarget(clampX(r.title.x + curW + 8), clampY(r.title.y + curH + 6), 0.12, 0.74, 20);
-
-          // Line 1: Syntax anticipates & guides "I build"
-          if (tr.title1 && tr.title1.chars.length > 0) {
-            const total = tr.title1.chars.length;
-            const count = Math.min(total, Math.floor(p * total) + 1);
-            const { rect } = tr.title1.setCount(count);
-            if (rect) {
-              agSyntax.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
-              if (p < 0.98) {
-                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#242424' });
-              }
-            }
-          }
-
-          // Line 2: Type anticipates & guides "digital things."
-          if (tr.title2 && tr.title2.chars.length > 0) {
-            const total = tr.title2.chars.length;
-            const count = Math.min(total, Math.floor(p * total) + 1);
-            const { rect } = tr.title2.setCount(count);
-            if (rect) {
-              agType.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 0.15, 0.72, 22);
-              if (p < 0.98) {
-                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#D85816' });
-              }
+        // B. Headline Lines 1 & 2 Typing
+        if (tr.title1 && tr.title1.chars.length > 0) {
+          const total = tr.title1.chars.length;
+          const count = Math.min(total, Math.floor(p * total) + 1);
+          const { rect } = tr.title1.setCount(count);
+          if (rect) {
+            agSyntax.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
+            if (p < 0.98) {
+              this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#242424' });
             }
           }
         }
 
-        // C. Description Sentences 1 & 2 + Support Frame Adjuster (Design)
-        if (r.copy) {
-          // Design expands the Copy Statement Frame smoothly
-          const frameP = 0.15 + sp * 0.85;
-          this.ops.copyBox = frameP;
-          const curW = r.copy.width * frameP;
-          const curH = r.copy.height * frameP;
-          agDesign.setTarget(clampX(r.copy.x + curW + 8), clampY(r.copy.y + curH + 6), 0.12, 0.74, 20);
-
-          // Sentence 1: Inspect anticipates & guides S1
-          if (tr.copy1 && tr.copy1.chars.length > 0) {
-            const total = tr.copy1.chars.length;
-            const count = Math.min(total, Math.floor(p * total) + 1);
-            const { rect } = tr.copy1.setCount(count);
-            if (rect) {
-              agInspect.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
-              if (p < 0.98) {
-                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#F26A21' });
-              }
-            }
-          }
-
-          // Sentence 2: Pixel anticipates & guides S2
-          if (tr.copy2 && tr.copy2.chars.length > 0) {
-            const total = tr.copy2.chars.length;
-            const count = Math.min(total, Math.floor(p * total) + 1);
-            const { rect } = tr.copy2.setCount(count);
-            if (rect) {
-              agPixel.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
-              if (p < 0.98) {
-                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#B8450A' });
-              }
+        if (tr.title2 && tr.title2.chars.length > 0) {
+          const total = tr.title2.chars.length;
+          const count = Math.min(total, Math.floor(p * total) + 1);
+          const { rect } = tr.title2.setCount(count);
+          if (rect) {
+            agType.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 0.15, 0.72, 22);
+            if (p < 0.98) {
+              this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#D85816' });
             }
           }
         }
 
-        // D. Aside Metadata Card + Support Frame Adjuster (Grid)
-        if (r.aside) {
-          const frameP = 0.15 + sp * 0.85;
-          this.ops.asideBox = frameP;
-          const curW = r.aside.width * frameP;
-          const curH = r.aside.height * frameP;
-          agGrid.setTarget(clampX(r.aside.x + curW + 8), clampY(r.aside.y + curH + 6), 0.12, 0.74, 20);
+        // C. Description Sentences 1 & 2 Typing
+        if (tr.copy1 && tr.copy1.chars.length > 0) {
+          const total = tr.copy1.chars.length;
+          const count = Math.min(total, Math.floor(p * total) + 1);
+          const { rect } = tr.copy1.setCount(count);
+          if (rect) {
+            agInspect.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
+            if (p < 0.98) {
+              this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#F26A21' });
+            }
+          }
+        }
 
-          // Trace anticipates & guides Aside Metadata
-          if (tr.aside && tr.aside.chars.length > 0) {
-            const total = tr.aside.chars.length;
-            const count = Math.min(total, Math.floor(p * total) + 1);
-            const { rect } = tr.aside.setCount(count);
-            if (rect) {
-              agTrace.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 0.15, 0.72, 22);
-              if (p < 0.98) {
-                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#2E2E2E' });
-              }
+        if (tr.copy2 && tr.copy2.chars.length > 0) {
+          const total = tr.copy2.chars.length;
+          const count = Math.min(total, Math.floor(p * total) + 1);
+          const { rect } = tr.copy2.setCount(count);
+          if (rect) {
+            agPixel.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
+            if (p < 0.98) {
+              this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#B8450A' });
+            }
+          }
+        }
+
+        // D. Aside Metadata Card Typing
+        if (tr.aside && tr.aside.chars.length > 0) {
+          const total = tr.aside.chars.length;
+          const count = Math.min(total, Math.floor(p * total) + 1);
+          const { rect } = tr.aside.setCount(count);
+          if (rect) {
+            agTrace.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 0.15, 0.72, 22);
+            if (p < 0.98) {
+              this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#2E2E2E' });
             }
           }
         }
@@ -960,24 +1126,29 @@
         this.ops.atomCrosshair = 1;
         this.ops.guidesAlpha = 0.55;
 
+        const fTitle = this.frames.title;
+        const fCopy = this.frames.copy;
+        const fAside = this.frames.aside;
+        const fEye = this.frames.eyebrow;
+
         // Micro-damping: smooth subtle breathing settle, no abrupt bounces
         const pSettle = (elapsed - 2700) / 500;
         const settleOffset = Math.sin(pSettle * Math.PI) * 1.5;
 
-        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + r.eyebrow.width + 4), clampY(r.eyebrow.y + r.eyebrow.height * 0.5 + settleOffset), 0.08, 0.78, 10);
-        if (r.title) {
-          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.42), clampY(r.title.y + r.title.height * 0.22 - settleOffset), 0.08, 0.78, 10);
-          agType.setTarget(clampX(r.title.x + r.title.width - 12), clampY(r.title.y + r.title.height * 0.72 + settleOffset), 0.08, 0.78, 10);
-          agKernel.setTarget(clampX(r.title.x + r.title.width + 8), clampY(r.title.y + r.title.height + 6), 0.08, 0.78, 10);
+        if (fEye) agAKS.setTarget(clampX(fEye.right + 4), clampY(fEye.centerY + settleOffset), 0.08, 0.78, 10);
+        if (fTitle) {
+          agSyntax.setTarget(clampX(fTitle.x + fTitle.width * 0.35), clampY(fTitle.y + 20 - settleOffset), 0.08, 0.78, 10);
+          agType.setTarget(clampX(fTitle.right - 24), clampY(fTitle.bottom - 24 + settleOffset), 0.08, 0.78, 10);
+          agKernel.setTarget(clampX(fTitle.right), clampY(fTitle.bottom), 0.08, 0.78, 10);
         }
-        if (r.copy) {
-          agInspect.setTarget(clampX(r.copy.x + r.copy.width * 0.55), clampY(r.copy.y + 12 - settleOffset), 0.08, 0.78, 10);
-          agPixel.setTarget(clampX(r.copy.x + r.copy.width - 24), clampY(r.copy.y + r.copy.height * 0.55 + settleOffset), 0.08, 0.78, 10);
-          agDesign.setTarget(clampX(r.copy.x + r.copy.width + 8), clampY(r.copy.y + r.copy.height + 6), 0.08, 0.78, 10);
+        if (fCopy) {
+          agInspect.setTarget(clampX(fCopy.x + fCopy.width * 0.45), clampY(fCopy.y + 18 - settleOffset), 0.08, 0.78, 10);
+          agPixel.setTarget(clampX(fCopy.right - 20), clampY(fCopy.bottom - 18 + settleOffset), 0.08, 0.78, 10);
+          agDesign.setTarget(clampX(fCopy.right), clampY(fCopy.bottom), 0.08, 0.78, 10);
         }
-        if (r.aside) {
-          agTrace.setTarget(clampX(r.aside.x + r.aside.width - 15), clampY(r.aside.y + r.aside.height * 0.75 + settleOffset), 0.08, 0.78, 10);
-          agGrid.setTarget(clampX(r.aside.x + r.aside.width + 8), clampY(r.aside.y + r.aside.height + 6), 0.08, 0.78, 10);
+        if (fAside) {
+          agTrace.setTarget(clampX(fAside.right - 18), clampY(fAside.bottom - 20 + settleOffset), 0.08, 0.78, 10);
+          agGrid.setTarget(clampX(fAside.right), clampY(fAside.bottom), 0.08, 0.78, 10);
         }
         if (r.atom) {
           agVector.setTarget(clampX(r.atom.cx + 45), clampY(r.atom.cy - 35), 0.08, 0.78, 10);
@@ -992,24 +1163,28 @@
         const pForm = (elapsed - 3200) / 400;
         this.ops.guidesAlpha = Math.max(0, 0.55 - pForm * 0.4);
 
+        const fTitle = this.frames.title;
+        const fCopy = this.frames.copy;
+        const fAside = this.frames.aside;
+
         // Bring all 11 cursors into a deliberate, harmonious balanced formation across composition
-        if (r.title && r.copy && r.aside) {
+        if (fTitle && fCopy && fAside) {
           // Top orbit
-          agAKS.setTarget(clampX(r.title.x - 28), clampY(r.title.y - 12), 0.10, 0.76, 18);
-          agKernel.setTarget(clampX(r.title.x + r.title.width + 18), clampY(r.title.y - 14), 0.10, 0.76, 18);
-          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.35), clampY(r.title.y - 18), 0.10, 0.76, 18);
-          agType.setTarget(clampX(r.title.x + r.title.width * 0.75), clampY(r.title.y - 18), 0.10, 0.76, 18);
+          agAKS.setTarget(clampX(fTitle.x - 24), clampY(fTitle.y - 12), 0.10, 0.76, 18);
+          agKernel.setTarget(clampX(fTitle.right + 18), clampY(fTitle.y - 14), 0.10, 0.76, 18);
+          agSyntax.setTarget(clampX(fTitle.x + fTitle.width * 0.35), clampY(fTitle.y - 18), 0.10, 0.76, 18);
+          agType.setTarget(clampX(fTitle.x + fTitle.width * 0.75), clampY(fTitle.y - 18), 0.10, 0.76, 18);
 
           // Middle tier
           agVector.setTarget(clampX(W * 0.88), clampY(H * 0.38), 0.10, 0.76, 18);
           agCore.setTarget(clampX(W * 0.78), clampY(H * 0.48), 0.10, 0.76, 18);
 
           // Bottom tier
-          agInspect.setTarget(clampX(r.copy.x - 24), clampY(r.copy.y + r.copy.height * 0.5), 0.10, 0.76, 18);
-          agDesign.setTarget(clampX(r.copy.x + r.copy.width * 0.45), clampY(r.copy.y + r.copy.height + 20), 0.10, 0.76, 18);
-          agPixel.setTarget(clampX(r.copy.x + r.copy.width + 18), clampY(r.copy.y + r.copy.height * 0.5), 0.10, 0.76, 18);
-          agGrid.setTarget(clampX(r.aside.x - 20), clampY(r.aside.y + r.aside.height + 18), 0.10, 0.76, 18);
-          agTrace.setTarget(clampX(r.aside.x + r.aside.width + 20), clampY(r.aside.y + r.aside.height + 18), 0.10, 0.76, 18);
+          agInspect.setTarget(clampX(fCopy.x - 24), clampY(fCopy.centerY), 0.10, 0.76, 18);
+          agDesign.setTarget(clampX(fCopy.x + fCopy.width * 0.45), clampY(fCopy.bottom + 18), 0.10, 0.76, 18);
+          agPixel.setTarget(clampX(fCopy.right + 18), clampY(fCopy.centerY), 0.10, 0.76, 18);
+          agGrid.setTarget(clampX(fAside.x - 20), clampY(fAside.bottom + 18), 0.10, 0.76, 18);
+          agTrace.setTarget(clampX(fAside.right + 20), clampY(fAside.bottom + 18), 0.10, 0.76, 18);
         }
       }
 
@@ -1062,6 +1237,10 @@
       ctx.clearRect(0, 0, this.width, this.height);
 
       const r = this.rects;
+      const fEye = this.frames.eyebrow;
+      const fTitle = this.frames.title;
+      const fCopy = this.frames.copy;
+      const fAside = this.frames.aside;
 
       // 1. Subtle Architectural Alignment Rulers
       if (this.ops.guidesAlpha > 0.02) {
@@ -1071,48 +1250,48 @@
         ctx.lineWidth = 1;
         ctx.setLineDash([3, 4]);
 
-        if (r.eyebrow) {
+        if (fEye) {
           ctx.beginPath();
-          ctx.moveTo(0, r.eyebrow.y);
-          ctx.lineTo(this.width, r.eyebrow.y);
+          ctx.moveTo(0, fEye.y);
+          ctx.lineTo(this.width, fEye.y);
           ctx.stroke();
         }
 
-        if (r.title) {
+        if (fTitle) {
           ctx.beginPath();
-          ctx.moveTo(r.title.x, 0);
-          ctx.lineTo(r.title.x, this.height);
+          ctx.moveTo(fTitle.x, 0);
+          ctx.lineTo(fTitle.x, this.height);
           ctx.stroke();
         }
 
         ctx.restore();
       }
 
-      // 2. Eyebrow Bounding Box
-      if (this.ops.eyebrowBox > 0 && r.eyebrow) {
+      // 2. Eyebrow Centered Bounding Box
+      if (this.ops.eyebrowBox > 0 && fEye) {
         this.drawBoundingBox(
-          r.eyebrow.x - 6,
-          r.eyebrow.y - 4,
-          r.eyebrow.width + 12,
-          r.eyebrow.height + 8,
+          fEye.x,
+          fEye.y,
+          fEye.width,
+          fEye.height,
           this.ops.eyebrowBox,
           '#F26A21',
-          'STATUS · READY'
+          'STATUS · READY',
+          'bottom-right'
         );
       }
 
-      // 3. Hero Title Bounding Box & Dimensions (Adjusted by Kernel)
-      if (this.ops.titleBox > 0 && r.title) {
-        const curW = Math.round(r.title.width * this.ops.titleBox);
-        const curH = Math.round(r.title.height * this.ops.titleBox);
+      // 3. Hero Title Centered Bounding Box & Dimensions (Adjusted by Kernel)
+      if (this.ops.titleBox > 0 && fTitle) {
         this.drawBoundingBox(
-          r.title.x - 8,
-          r.title.y - 6,
-          r.title.width + 16,
-          r.title.height + 12,
+          fTitle.x,
+          fTitle.y,
+          fTitle.width,
+          fTitle.height,
           this.ops.titleBox,
           '#171717',
-          `${curW} × ${curH}px`
+          `${fTitle.width} × ${fTitle.height}px`,
+          'top-right'
         );
       }
 
@@ -1128,32 +1307,31 @@
         );
       }
 
-      // 5. Description (.hero-copy) Bounding Box & Dimensions (Adjusted by Design)
-      if (this.ops.copyBox > 0 && r.copy) {
-        const curW = Math.round(r.copy.width * this.ops.copyBox);
-        const curH = Math.round(r.copy.height * this.ops.copyBox);
+      // 5. Description (.hero-copy) Centered Bounding Box & Dimensions (Adjusted by Design)
+      if (this.ops.copyBox > 0 && fCopy) {
         this.drawBoundingBox(
-          r.copy.x - 8,
-          r.copy.y - 6,
-          r.copy.width + 16,
-          r.copy.height + 12,
+          fCopy.x,
+          fCopy.y,
+          fCopy.width,
+          fCopy.height,
           this.ops.copyBox,
           '#242424',
-          `STATEMENT · ${curW} × ${curH}px`
+          `STATEMENT · ${fCopy.width} × ${fCopy.height}px`,
+          'bottom-left'
         );
       }
 
-      // 6. Aside Card (.hero-aside) Bounding Box & Dimensions (Adjusted by Grid)
-      if (this.ops.asideBox > 0 && r.aside) {
-        const curW = Math.round(r.aside.width * this.ops.asideBox);
+      // 6. Aside Card (.hero-aside) Centered Bounding Box & Dimensions (Adjusted by Grid)
+      if (this.ops.asideBox > 0 && fAside) {
         this.drawBoundingBox(
-          r.aside.x - 8,
-          r.aside.y - 6,
-          r.aside.width + 16,
-          r.aside.height + 12,
+          fAside.x,
+          fAside.y,
+          fAside.width,
+          fAside.height,
           this.ops.asideBox,
           '#F26A21',
-          `GATEWAY · ${curW}px`
+          `GATEWAY · ${fAside.width}px`,
+          'bottom-right'
         );
       }
 
@@ -1187,7 +1365,7 @@
       ctx.restore();
     }
 
-    drawBoundingBox(x, y, w, h, progress, color, label) {
+    drawBoundingBox(x, y, w, h, progress, color, label, badgePlacement = 'bottom-right') {
       if (progress <= 0) return;
       const ctx = this.ctx;
       ctx.save();
@@ -1195,8 +1373,8 @@
       ctx.lineWidth = 1.25;
       ctx.setLineDash([4, 4]);
 
-      const curW = w * progress;
-      const curH = h * progress;
+      const curW = Math.round(w * progress);
+      const curH = Math.round(h * progress);
 
       ctx.strokeRect(x, y, curW, curH);
 
@@ -1232,8 +1410,18 @@
         const tw = ctx.measureText(label).width;
         const pw = Math.round(tw + 14);
         const ph = 18;
-        const bx = Math.max(x, x + curW - pw);
-        const by = y + curH + 4;
+        let bx, by;
+
+        if (badgePlacement === 'top-right') {
+          bx = Math.max(x, x + curW - pw);
+          by = y - ph - 4;
+        } else if (badgePlacement === 'bottom-left') {
+          bx = x + 4;
+          by = y + curH + 4;
+        } else {
+          bx = Math.max(x, x + curW - pw);
+          by = y + curH + 4;
+        }
 
         ctx.fillStyle = color;
         ctx.beginPath();
@@ -1326,11 +1514,14 @@
       }
 
       // Restore clean original HTML across all elements under the soft veil
+      document.body.classList.remove('swarm-pending');
       document.body.classList.remove('swarm-typing-active');
       if (this.trackers) {
         if (this.trackers.eyebrow) this.trackers.eyebrow.restore();
         if (this.trackers.title1) this.trackers.title1.restore();
+        if (this.trackers.title2) this.trackers.title2.restore();
         if (this.trackers.copy1) this.trackers.copy1.restore();
+        if (this.trackers.copy2) this.trackers.copy2.restore();
         if (this.trackers.aside) this.trackers.aside.restore();
       }
 
@@ -1344,6 +1535,19 @@
           el.style.transform = '';
           el.style.transition = '';
         });
+        const dot = hero.querySelector('.status-dot');
+        if (dot) {
+          dot.classList.remove('swarm-hidden');
+          dot.style.opacity = '1';
+        }
+        const aside = hero.querySelector('.hero-aside');
+        if (aside) {
+          aside.style.borderLeftColor = '';
+        }
+        const link = hero.querySelector('.hero-aside .text-link');
+        if (link) {
+          link.style.borderBottomColor = '';
+        }
       }
       const siteHeader = document.querySelector('.site-header');
       if (siteHeader) {

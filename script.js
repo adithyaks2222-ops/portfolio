@@ -30,8 +30,14 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  // ==========================================================================
+  // Immediately hide hero content so zero text flashes before swarm entrance
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isSwarmPlayed = sessionStorage.getItem("hero_swarm_played") === "1";
+  if (!prefersReducedMotion && !isSwarmPlayed && document.querySelector(".hero")) {
+    document.body.classList.add("swarm-pending");
+  }
 
+  // ==========================================================================
   // 0. PREMIUM RESOURCE-AWARE LOADING EXPERIENCE
 
   // Real resource milestones: DOM Ready (30%) -> Fonts (65%) -> Images (85%) -> Load (100%)
