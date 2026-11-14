@@ -4,7 +4,24 @@
    Editorial palette: Warm Paper (#F5F4EF) · Charcoal (#171717 / #242424) · Burnt Orange (#F26A21)
    ========================================================================== */
 
-/* 1. Prevent any hero text or elements from showing before swarm typing starts */
+/* 1. Prevent any hero text or elements from showing before swarm typing starts,
+   and strictly neutralize reveal translations so elements are measured at true natural baseline */
+body.swarm-pending .hero .eyebrow,
+body.swarm-pending .hero .hero-title,
+body.swarm-pending .hero .hero-bottom,
+body.swarm-pending .hero .hero-copy,
+body.swarm-pending .hero .hero-aside,
+body.swarm-pending .hero .hero-art,
+body.swarm-typing-active .hero .eyebrow,
+body.swarm-typing-active .hero .hero-title,
+body.swarm-typing-active .hero .hero-bottom,
+body.swarm-typing-active .hero .hero-copy,
+body.swarm-typing-active .hero .hero-aside,
+body.swarm-typing-active .hero .hero-art {
+  transform: none !important;
+  transition: none !important;
+}
+
 body.swarm-pending .hero .eyebrow,
 body.swarm-pending .hero .hero-title,
 body.swarm-pending .hero .hero-bottom,

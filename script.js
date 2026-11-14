@@ -1927,15 +1927,90 @@ document.addEventListener("DOMContentLoaded", () => {
       window.HeroSwarm.start({
         onComplete: () => {
           initScrollAssembly(true);
+          // DotGrid — hero background (starts after swarm finishes)
+          if (typeof DotGridBG !== 'undefined') {
+            DotGridBG.init('.hero', {
+              dotSize:          3,
+              gap:              22,
+              baseColor:        '#ccc9bd',
+              activeColor:      '#F26A21',
+              proximity:        120,
+              strength:         0.8,
+              bounce:           0.55,
+              tension:          0.35,
+              returnDuration:   0.9,
+              shockRadius:      280,
+              shockStrength:    4,
+              swell:            0.7,
+              stretch:          0.4,
+              glow:             0.6,
+              shape:            'circle',
+              fade:             0.65,
+              opacity:          0.55,
+              intro:            true,
+              mouseInteraction: true,
+              clickShock:       true
+            });
+          }
         }
       });
     } else {
       initScrollAssembly(false);
+      // DotGrid — hero background (no swarm path)
+      if (typeof DotGridBG !== 'undefined') {
+        DotGridBG.init('.hero', {
+          dotSize:          3,
+          gap:              22,
+          baseColor:        '#ccc9bd',
+          activeColor:      '#F26A21',
+          proximity:        120,
+          strength:         0.8,
+          bounce:           0.55,
+          tension:          0.35,
+          returnDuration:   0.9,
+          shockRadius:      280,
+          shockStrength:    4,
+          swell:            0.7,
+          stretch:          0.4,
+          glow:             0.6,
+          shape:            'circle',
+          fade:             0.65,
+          opacity:          0.55,
+          intro:            false,
+          mouseInteraction: true,
+          clickShock:       true
+        });
+      }
     }
 
   });
 
 
+
+  // 3b. Threads WebGL background — contact section
+  if (typeof ThreadsBG !== 'undefined') {
+    ThreadsBG.init('#contact', {
+      color: '#E8E5DC',
+      accentColor: '#F26A21',
+      lineCount: 90,
+      thickness: 0.6,
+      softness: 1.3,
+      amplitude: 1.7,
+      distance: 0.4,
+      waves: 1.05,
+      speed: 0.4,
+      split: 0.04,
+      fray: 0.5,
+      angle: -13,
+      taper: 0.85,
+      brightness: 1.4,
+      parting: 0.5,
+      fade: 0,
+      opacity: 0.85,
+      seed: 1,
+      enableMouseInteraction: true
+    });
+  }
 
   // 4. FAQ Single-Open Accordion
 

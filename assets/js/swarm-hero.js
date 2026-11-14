@@ -286,11 +286,11 @@
       const header = document.querySelector('.site-header');
 
       // Ensure parents are untransformed so rects are measured at exact natural pixel positions
-      if (eyebrow) { eyebrow.style.transform = 'none'; }
-      if (title) { title.style.transform = 'none'; }
-      if (bottom) { bottom.style.transform = 'none'; bottom.style.opacity = '1'; }
-      if (copy) { copy.style.transform = 'none'; }
-      if (aside) { aside.style.transform = 'none'; }
+      if (eyebrow) { eyebrow.style.transform = 'none'; eyebrow.style.transition = 'none'; }
+      if (title) { title.style.transform = 'none'; title.style.transition = 'none'; }
+      if (bottom) { bottom.style.transform = 'none'; bottom.style.opacity = '1'; bottom.style.transition = 'none'; }
+      if (copy) { copy.style.transform = 'none'; copy.style.transition = 'none'; }
+      if (aside) { aside.style.transform = 'none'; aside.style.transition = 'none'; }
 
       this.elements = { eyebrow, title, bottom, copy, aside, atom, header };
 
@@ -347,18 +347,26 @@
       }
       if (el.eyebrow) {
         el.eyebrow.style.opacity = '1';
+        el.eyebrow.style.transform = 'none';
+        el.eyebrow.style.transition = 'none';
         el.eyebrow.style.clipPath = '';
       }
       if (el.title) {
         el.title.style.opacity = '1';
+        el.title.style.transform = 'none';
+        el.title.style.transition = 'none';
         el.title.style.clipPath = '';
       }
       if (el.copy) {
         el.copy.style.opacity = '1';
+        el.copy.style.transform = 'none';
+        el.copy.style.transition = 'none';
         el.copy.style.clipPath = '';
       }
       if (el.aside) {
         el.aside.style.opacity = '1';
+        el.aside.style.transform = 'none';
+        el.aside.style.transition = 'none';
         el.aside.style.clipPath = '';
       }
       if (el.atom) {
@@ -662,19 +670,34 @@
         };
       };
 
-      // 1. Eyebrow bounds: also encompass status dot location if present
+      // 1. Eyebrow bounds: also encompass status dot location and natural container top/bottom
       const eyeBounds = computeUnion([this.trackers.eyebrow]);
-      if (eyeBounds && dot) {
-        const dotR = dot.getBoundingClientRect();
-        if (dotR && dotR.left > 0) {
-          eyeBounds.left = Math.min(eyeBounds.left, Math.round(dotR.left));
-          eyeBounds.width = eyeBounds.right - eyeBounds.left;
-          eyeBounds.cx = Math.round((eyeBounds.left + eyeBounds.right) / 2);
+      if (eyeBounds) {
+        if (dot) {
+          const dotR = dot.getBoundingClientRect();
+          if (dotR && dotR.left > 0) {
+            eyeBounds.left = Math.min(eyeBounds.left, Math.round(dotR.left));
+            eyeBounds.top = Math.min(eyeBounds.top, Math.round(dotR.top));
+            eyeBounds.bottom = Math.max(eyeBounds.bottom, Math.round(dotR.bottom));
+            eyeBounds.right = Math.max(eyeBounds.right, Math.round(dotR.right));
+            eyeBounds.width = eyeBounds.right - eyeBounds.left;
+            eyeBounds.height = eyeBounds.bottom - eyeBounds.top;
+          }
         }
+        if (el.eyebrow) {
+          const elR = el.eyebrow.getBoundingClientRect();
+          if (elR && elR.height > 0) {
+            eyeBounds.top = Math.min(eyeBounds.top, Math.round(elR.top));
+            eyeBounds.bottom = Math.max(eyeBounds.bottom, Math.round(elR.bottom));
+            eyeBounds.height = eyeBounds.bottom - eyeBounds.top;
+          }
+        }
+        eyeBounds.cx = Math.round((eyeBounds.left + eyeBounds.right) / 2);
+        eyeBounds.cy = Math.round((eyeBounds.top + eyeBounds.bottom) / 2);
       }
 
       this.frames = {
-        eyebrow: makeCenteredFrame(eyeBounds, 14, 7),
+        eyebrow: makeCenteredFrame(eyeBounds, 14, 10),
         title: makeCenteredFrame(computeUnion([this.trackers.title1, this.trackers.title2]), 20, 14),
         copy: makeCenteredFrame(computeUnion([this.trackers.copy1, this.trackers.copy2]), 18, 14),
         aside: makeCenteredFrame(computeUnion([this.trackers.aside]), 18, 14)
