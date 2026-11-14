@@ -1915,10 +1915,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initPreloader(() => {
 
-    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (window.HeroSwarm && !isCoarse && !prefersReduced) {
+    if (window.HeroSwarm && !prefersReduced) {
       window.HeroSwarm.start({
         onComplete: () => {
           initScrollAssembly(true);

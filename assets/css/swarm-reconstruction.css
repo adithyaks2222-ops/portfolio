@@ -27,13 +27,13 @@
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(245, 244, 239, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background-color: rgba(245, 244, 239, 0.45);
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
   z-index: 1004; /* Above hero, underneath cursor canvas */
   pointer-events: none;
   opacity: 0; /* Fully transparent during build so live typing is 100% visible */
-  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity;
 }
 
@@ -54,10 +54,10 @@ body.swarm-typing-active .title-outline::before {
   opacity: 1;
 }
 
-/* Dissolving out to reveal the interactive live page */
+/* Dissolving out to reveal the interactive live page with zero seam */
 .hero-swarm-overlay.is-dissolving {
   opacity: 0;
-  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Accessibility: when user prefers reduced motion, hide overlay immediately */

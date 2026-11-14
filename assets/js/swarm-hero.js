@@ -1,22 +1,29 @@
 /**
  * ============================================================================
  * HERO SWARM CINEMATIC RECONSTRUCTION ENGINE
- * Autonomous multiplayer-style cursor swarm simulating collaborative design-tool
- * reconstruction of the hero section on initial page entrance.
+ * Professional 11-Cursor Collaborative Hero Typography & Frame Reconstruction
  *
- * Attribution:
- * Concept inspired by Joel Califa's Swarm & Dhvanil Patel's Swarm Cursors.
- * Clean-room implementation in Vanilla JavaScript & HTML5 Canvas. Zero external dependencies.
+ * Architecture & Motion Design:
+ * - Master Timeline: Exactly 4.5 seconds (0 - 4500ms) with strict phase synchronization:
+ *   [0-300ms]   Initial frame & text composition preparation (zero jitter)
+ *   [300-650ms] Staggered curved-path cursor entrances
+ *   [650-900ms] Settling into initial holding positions & frame anchors
+ *   [900-2700ms] Letter-by-letter typing driven by central timing reference
+ *   [2700-3200ms] Final character hold & subtle settle damping
+ *   [3200-3600ms] Controlled, intentional convergence into final formation
+ *   [3600-4100ms] Coordinated simultaneous departure outwards along individual vectors
+ *   [4100-4500ms] Soft translucent paper overlay cross-fade & live interactive hand-off
  *
- * Collaborative Mechanics:
- * - 11 Active Multiplayer Collaborators covering all hero components
- * - Real character-by-character letter typing with dedicated sentence typists
- * - Active frame adjust cursors creating frames and dynamically resizing them to wrap typing text
- * - All cursors and adjusters finish their work at the exact same synchronized moment
- * - 3D atom orbital calipers, crosshairs, and nucleus placement
- * - Dimension pill badges & dynamic guidelines
- * - Last-frame cinematic translucent overlay cross-fade for butter-smooth handoff
- * - Palette: Warm Paper #F5F4EF · Charcoal #171717 / #242424 · Burnt Orange #F26A21
+ * 11-Cursor System Roster:
+ * - 1 Primary Cursor: AKS (Active master typing head & caret)
+ * - 5 Collaborative Cursors: Syntax (Title L1), Type (Title L2), Inspect (Copy S1),
+ *   Pixel (Copy S2), Trace (Aside Metadata) anticipating typing progression
+ * - 5 Support Cursors: Kernel (Title Frame), Design (Copy Frame), Grid (Aside Frame),
+ *   Vector (Atom Calipers), Core (Atom Nucleus Seating)
+ *
+ * Performance:
+ * - Upfront character geometry pre-calculation (zero DOM layout thrashing during 60fps loop)
+ * - Viewport bounds clamping & responsive scaling for desktop and mobile devices
  * ============================================================================
  */
 
@@ -62,20 +69,24 @@
 
   // --- 2. Swarm Agent Representation ---
   class SwarmAgent {
-    constructor(name, color, startPos) {
+    constructor(name, color, startPos, roleType = 'collaborative') {
       this.name = name;
       this.color = color;
       this.pos = startPos.copy();
       this.target = startPos.copy();
+      this.startPos = startPos.copy();
       this.scale = 1;
       this.clicking = false;
-      this.maxSpeed = 18;
+      this.maxSpeed = 20;
       this.ease = 0.095;
-      this.visible = true;
+      this.visible = false;
+      this.roleType = roleType; // 'primary', 'collaborative', 'support'
+      this.opacity = 0;
     }
 
-    setTarget(x, y, maxSpeed = 18, ease = 0.095) {
-      this.target.set(x, y);
+    setTarget(x, y, maxSpeed = 20, ease = 0.095) {
+      if (!isNaN(x) && x !== null) this.target.x = x;
+      if (!isNaN(y) && y !== null) this.target.y = y;
       this.maxSpeed = maxSpeed;
       this.ease = ease;
     }
@@ -88,16 +99,17 @@
     }
 
     render(ctx) {
-      if (!this.visible) return;
+      if (!this.visible || this.opacity <= 0.01) return;
 
       const x = Math.round(this.pos.x);
       const y = Math.round(this.pos.y);
 
       ctx.save();
+      ctx.globalAlpha = this.opacity;
       ctx.translate(x, y);
       ctx.scale(this.scale, this.scale);
 
-      // Soft natural elevation shadow
+      // Natural elevation shadow
       ctx.shadowColor = 'rgba(23, 24, 22, 0.22)';
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 3;
@@ -171,7 +183,7 @@
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.rafId = null;
       this.startTime = null;
-      this.duration = 4200; // tuned duration for full 11-cursor orchestration (ms)
+      this.duration = 4500; // Exactly 4.5 seconds per master timeline specification
       this.agents = [];
       this.hasPlayed = false;
       this.isFinished = false;
@@ -198,7 +210,7 @@
         header: null
       };
 
-      // Sentence Typist Trackers
+      // Sentence Typist Trackers with Pre-Calculated Geometry
       this.trackers = {
         eyebrow: null,
         title1: null,
@@ -288,10 +300,7 @@
       document.body.appendChild(this.canvas);
       this.ctx = this.canvas.getContext('2d');
 
-      // 3. Prepare character wrapping for letter-by-letter display
-      this.setupTypingTrackers();
-
-      // 4. Prepare hero element container visibility
+      // 3. Prepare hero element container visibility & untransformed baseline BEFORE character measuring
       const el = this.elements;
       if (el.bottom) {
         el.bottom.style.opacity = '1';
@@ -322,6 +331,9 @@
         el.header.style.opacity = '0';
         el.header.style.transition = 'opacity 0.4s ease';
       }
+
+      // 4. Prepare character wrapping & upfront pre-calculated geometric bounds
+      this.setupTypingTrackers();
     }
 
     setupTypingTrackers() {
@@ -330,6 +342,9 @@
       const wrapCharsInTextNode = (textNode, segName, charList) => {
         const text = textNode.nodeValue;
         if (!text || text.length === 0) return;
+        // Avoid standalone inter-tag newline whitespace producing collapsed empty boxes
+        if (text.trim().length === 0 && text.indexOf('\n') !== -1) return;
+
         const frag = document.createDocumentFragment();
         for (let i = 0; i < text.length; i++) {
           const span = document.createElement('span');
@@ -344,29 +359,65 @@
         textNode.parentNode.replaceChild(frag, textNode);
       };
 
-      const createTracker = (targetEl, origHTML, chars) => ({
-        el: targetEl,
-        originalHTML: origHTML,
-        chars,
-        revealCount: 0,
-        setCount(count) {
-          const c = Math.min(Math.max(count, 0), chars.length);
-          for (let i = 0; i < c; i++) {
-            chars[i].style.opacity = '1';
+      const createTracker = (targetEl, origHTML, chars) => {
+        // Pre-compute & cache exact character coordinates upfront (prevents DOM layout thrashing during RAF)
+        let lastValidRect = null;
+        const charRects = chars.map((span) => {
+          const r = span.getBoundingClientRect();
+          if (r.width > 0 || r.height > 0 || r.left > 0 || r.top > 0) {
+            lastValidRect = {
+              x: Math.round(r.left),
+              y: Math.round(r.top),
+              left: Math.round(r.left),
+              top: Math.round(r.top),
+              right: Math.round(r.right),
+              bottom: Math.round(r.bottom),
+              width: Math.round(r.width),
+              height: Math.round(r.height)
+            };
+            return lastValidRect;
           }
-          for (let i = c; i < chars.length; i++) {
-            chars[i].style.opacity = '0';
+          if (lastValidRect) {
+            return { ...lastValidRect };
           }
-          this.revealCount = c;
-          if (c > 0 && c <= chars.length) {
-            return chars[c - 1];
+          const elR = targetEl ? targetEl.getBoundingClientRect() : { left: 50, top: 50, width: 20, height: 20 };
+          return {
+            x: Math.round(elR.left),
+            y: Math.round(elR.top),
+            left: Math.round(elR.left),
+            top: Math.round(elR.top),
+            right: Math.round(elR.left + 10),
+            bottom: Math.round(elR.top + 20),
+            width: 10,
+            height: 20
+          };
+        });
+
+        return {
+          el: targetEl,
+          originalHTML: origHTML,
+          chars,
+          rects: charRects,
+          revealCount: 0,
+          setCount(count) {
+            const c = Math.min(Math.max(count, 0), chars.length);
+            for (let i = 0; i < c; i++) {
+              chars[i].style.opacity = '1';
+            }
+            for (let i = c; i < chars.length; i++) {
+              chars[i].style.opacity = '0';
+            }
+            this.revealCount = c;
+            if (c > 0 && c <= chars.length) {
+              return { span: chars[c - 1], rect: this.rects[c - 1] };
+            }
+            return { span: chars[0] || null, rect: this.rects[0] || null };
+          },
+          restore() {
+            if (targetEl && origHTML) targetEl.innerHTML = origHTML;
           }
-          return chars[0] || null;
-        },
-        restore() {
-          if (targetEl && origHTML) targetEl.innerHTML = origHTML;
-        }
-      });
+        };
+      };
 
       // 1. Eyebrow
       if (el.eyebrow) {
@@ -461,25 +512,37 @@
     }
 
     /**
-     * 11 Active Multiplayer Collaborators covering every task
+     * 11 Cursors Structured by Clear Operational Roles:
+     * - 1 Primary Typing Head (AKS)
+     * - 5 Collaborative Advance Cursors (Syntax, Type, Inspect, Pixel, Trace)
+     * - 5 Structural Support & Frame Cursors (Kernel, Design, Grid, Vector, Core)
      */
     initAgents() {
       const W = this.width;
       const H = this.height;
+      const isMobile = W <= 768;
+      const globalScale = isMobile ? 0.82 : 1.0;
 
       this.agents = [
-        new SwarmAgent('AKS', '#F26A21', new Vec2(-80, H * 0.25)),       // 1. Lead Architect: Eyebrow Frame & Typist (Burnt Orange)
-        new SwarmAgent('Kernel', '#171717', new Vec2(W + 80, H * 0.15)),  // 2. Systems: Title Frame Adjuster (Pitch Charcoal)
-        new SwarmAgent('Syntax', '#242424', new Vec2(W * 0.3, -80)),      // 3. Code: Title Line 1 Typist (Dark Charcoal)
-        new SwarmAgent('Type', '#D85816', new Vec2(-90, H * 0.45)),       // 4. Typography: Title Line 2 Typist (Rust Orange)
-        new SwarmAgent('Design', '#333333', new Vec2(W * 0.55, H + 80)),  // 5. Layout: Copy Frame Adjuster (Medium Charcoal)
-        new SwarmAgent('Inspect', '#F26A21', new Vec2(-80, H * 0.85)),    // 6. Writing: Copy Sentence 1 Typist (Burnt Orange)
-        new SwarmAgent('Pixel', '#B8450A', new Vec2(W * 0.75, H + 80)),   // 7. Details: Copy Sentence 2 Typist (Warm Amber)
-        new SwarmAgent('Grid', '#202020', new Vec2(W + 90, H * 0.85)),    // 8. Alignment: Aside Frame Adjuster (Deep Charcoal)
-        new SwarmAgent('Trace', '#2E2E2E', new Vec2(W * 0.85, -80)),     // 9. Metadata: Aside Content Typist (Charcoal)
-        new SwarmAgent('Vector', '#E45B14', new Vec2(W + 90, H * 0.65)),  // 10. Geometry: Atom Orbit Calipers (Deep Orange)
-        new SwarmAgent('Core', '#1A1A1A', new Vec2(-90, H * 0.75))        // 11. Quantum: Atom Nucleus Placement (Pitch Charcoal)
+        // 1. PRIMARY CURSOR: Master Typing Lead & Caret Head
+        new SwarmAgent('AKS', '#F26A21', new Vec2(-80, H * 0.22), 'primary'),
+
+        // COLLABORATIVE CURSORS (5 Agents anticipating upcoming words & sequences)
+        new SwarmAgent('Syntax', '#242424', new Vec2(W * 0.28, -80), 'collaborative'),   // Title Line 1 advance
+        new SwarmAgent('Type', '#D85816', new Vec2(-90, H * 0.48), 'collaborative'),     // Title Line 2 advance
+        new SwarmAgent('Inspect', '#F26A21', new Vec2(-80, H * 0.82), 'collaborative'),  // Copy S1 advance
+        new SwarmAgent('Pixel', '#B8450A', new Vec2(W * 0.62, H + 80), 'collaborative'), // Copy S2 advance
+        new SwarmAgent('Trace', '#2E2E2E', new Vec2(W * 0.85, -80), 'collaborative'),    // Aside Card advance
+
+        // SUPPORT CURSORS (5 Agents maintaining coordinated bounding frames, calipers & structure)
+        new SwarmAgent('Kernel', '#171717', new Vec2(W + 90, H * 0.16), 'support'),     // Headline Bounding Frame
+        new SwarmAgent('Design', '#333333', new Vec2(W * 0.45, H + 80), 'support'),     // Description Bounding Frame
+        new SwarmAgent('Grid', '#202020', new Vec2(W + 90, H * 0.82), 'support'),       // Aside Card Frame
+        new SwarmAgent('Vector', '#E45B14', new Vec2(W + 90, H * 0.58), 'support'),     // Atom Orbit Calipers
+        new SwarmAgent('Core', '#1A1A1A', new Vec2(-90, H * 0.72), 'support')           // Atom Nucleus Seating
       ];
+
+      this.agents.forEach(ag => { ag.scale = globalScale; });
     }
 
     start(options = {}) {
@@ -492,9 +555,9 @@
       }
 
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isCoarse = window.matchMedia('(pointer: coarse)').matches;
 
-      if (prefersReduced || isCoarse) {
+      // Note: Full mobile support is active; only bypass if user explicitly requested reduced motion
+      if (prefersReduced) {
         this.hasPlayed = true;
         this.isFinished = true;
         sessionStorage.setItem('hero_swarm_played', '1');
@@ -548,7 +611,7 @@
       const elapsed = now - this.startTime;
       const progress = Math.min(elapsed / this.duration, 1);
 
-      this.carets = []; // Reset active typing carets for this frame
+      this.carets = []; // Reset active typing carets for current frame
       this.updateChoreography(elapsed);
       this.render();
 
@@ -559,6 +622,17 @@
       }
     }
 
+    /**
+     * Master Timeline Choreography Implementation:
+     * - [0-300ms]: Initial intro frame establishment (zero jitter, text composition prepared)
+     * - [300-650ms]: Staggered, individual curved entrance paths
+     * - [650-900ms]: Settling into initial holding positions
+     * - [900-2700ms]: Active letter-by-letter typing driven by central timing reference
+     * - [2700-3200ms]: Final character hold & subtle settle damping
+     * - [3200-3600ms]: Coordinated final formation convergence
+     * - [3600-4100ms]: Simultaneous coordinated departure outwards
+     * - [4100-4500ms]: Smooth overlay cross-fade & live interactive hand-off
+     */
     updateChoreography(elapsed) {
       const W = this.width;
       const H = this.height;
@@ -566,269 +640,253 @@
       const el = this.elements;
       const tr = this.trackers;
 
-      const ag0 = this.agents[0];  // AKS: Eyebrow Adjuster & Typist
-      const ag1 = this.agents[1];  // Kernel: Title Frame Adjuster
-      const ag2 = this.agents[2];  // Syntax: Title Line 1 Typist
-      const ag3 = this.agents[3];  // Type: Title Line 2 Typist
-      const ag4 = this.agents[4];  // Design: Copy Frame Adjuster
-      const ag5 = this.agents[5];  // Inspect: Copy Sentence 1 Typist
-      const ag6 = this.agents[6];  // Pixel: Copy Sentence 2 Typist
-      const ag7 = this.agents[7];  // Grid: Aside Frame Adjuster
-      const ag8 = this.agents[8];  // Trace: Aside Metadata Typist
-      const ag9 = this.agents[9];  // Vector: Atom Caliper
-      const ag10 = this.agents[10]; // Core: Atom Nucleus
+      // Safe viewport boundary clamping helper (ensures cursors stay strictly within viewport on mobile)
+      const clampX = (val, pad = 12) => Math.max(pad, Math.min(W - pad, val));
+      const clampY = (val, pad = 12) => Math.max(pad, Math.min(H - pad, val));
 
-      // --- PHASE 1: Entry & Initial Flocking (0 - 380ms) ---
-      if (elapsed < 380) {
-        const p = elapsed / 380;
-        this.ops.guidesAlpha = p * 0.45;
+      // Agents Map
+      const agAKS = this.agents[0];     // Primary typing lead
+      const agSyntax = this.agents[1];  // Collaborative: Title L1 advance
+      const agType = this.agents[2];    // Collaborative: Title L2 advance
+      const agInspect = this.agents[3]; // Collaborative: Copy S1 advance
+      const agPixel = this.agents[4];   // Collaborative: Copy S2 advance
+      const agTrace = this.agents[5];   // Collaborative: Aside metadata advance
+      const agKernel = this.agents[6];  // Support: Headline Bounding Frame
+      const agDesign = this.agents[7];  // Support: Description Bounding Frame
+      const agGrid = this.agents[8];    // Support: Aside Card Frame
+      const agVector = this.agents[9];  // Support: Atom Orbit Calipers
+      const agCore = this.agents[10];   // Support: Atom Nucleus
 
-        // Position adjusters near their initial frame starting corners
-        if (r.eyebrow) ag0.setTarget(r.eyebrow.x, r.eyebrow.y, 20, 0.1);
-        if (r.title) ag1.setTarget(r.title.x, r.title.y, 20, 0.1);
-        if (r.title) ag2.setTarget(r.title.x + 20, r.title.y + 15, 20, 0.1);
-        if (r.title) ag3.setTarget(r.title.x + 20, r.title.y + r.title.height * 0.6, 20, 0.1);
-        if (r.copy) ag4.setTarget(r.copy.x, r.copy.y, 20, 0.1);
-        if (r.copy) ag5.setTarget(r.copy.x + 10, r.copy.y + 10, 20, 0.1);
-        if (r.copy) ag6.setTarget(r.copy.x + 10, r.copy.y + r.copy.height * 0.5, 20, 0.1);
-        if (r.aside) ag7.setTarget(r.aside.x, r.aside.y, 20, 0.1);
-        if (r.aside) ag8.setTarget(r.aside.x + 10, r.aside.y + 10, 20, 0.1);
-        if (r.atom) ag9.setTarget(r.atom.cx - 60, r.atom.cy - 60, 18, 0.1);
-        if (r.atom) ag10.setTarget(r.atom.cx, r.atom.cy, 18, 0.1);
+      // -------------------------------------------------------------
+      // INTERVAL 1: 0–300ms (Initial intro frame, composition prep, zero movement)
+      // -------------------------------------------------------------
+      if (elapsed < 300) {
+        this.ops.guidesAlpha = 0;
+        this.agents.forEach(ag => {
+          ag.visible = false;
+          ag.opacity = 0;
+        });
+        return;
       }
 
-      // --- PHASE 2: Adjust Cursors Create Initial Frames (380 - 750ms) ---
-      else if (elapsed < 750) {
-        const pCreate = (elapsed - 380) / 370;
-        this.ops.guidesAlpha = 0.45 + pCreate * 0.2;
+      // -------------------------------------------------------------
+      // INTERVAL 2: 300–650ms (Staggered individual entrance paths)
+      // -------------------------------------------------------------
+      if (elapsed < 650) {
+        const pIntro = (elapsed - 300) / 350;
+        this.ops.guidesAlpha = pIntro * 0.35;
 
-        // 1. Eyebrow initial frame
-        if (r.eyebrow) {
-          const initW = Math.min(50, r.eyebrow.width * 0.35) * pCreate;
-          const initH = r.eyebrow.height * pCreate;
-          this.ops.eyebrowBox = pCreate * 0.25;
-          ag0.clicking = true;
-          ag0.setTarget(r.eyebrow.x + initW, r.eyebrow.y + initH, 18, 0.15);
-        }
+        // Reveal agents with natural staggered entry
+        this.agents.forEach((ag, idx) => {
+          const delay = idx * 0.045; // ~15ms stagger per agent
+          const localP = Math.min(Math.max((pIntro - delay) / (1 - delay), 0), 1);
+          if (localP > 0) {
+            ag.visible = true;
+            ag.opacity = Math.min(localP * 1.5, 1);
+          }
+        });
 
-        // 2. Title initial frame
+        // Individual curved entry targets
+        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + 10), clampY(r.eyebrow.y - 15), 18, 0.08);
         if (r.title) {
-          const initW = Math.min(70, r.title.width * 0.2) * pCreate;
-          const initH = Math.min(45, r.title.height * 0.35) * pCreate;
-          this.ops.titleBox = pCreate * 0.2;
-          ag1.clicking = true;
-          ag1.setTarget(r.title.x + initW, r.title.y + initH, 18, 0.15);
-
-          // Typists arrive at the very first character
-          ag2.setTarget(r.title.x + 4, r.title.y + r.title.height * 0.25, 18, 0.15);
-          ag3.setTarget(r.title.x + 4, r.title.y + r.title.height * 0.72, 18, 0.15);
+          agSyntax.setTarget(clampX(r.title.x + 15), clampY(r.title.y + 15), 18, 0.08);
+          agType.setTarget(clampX(r.title.x + 30), clampY(r.title.y + r.title.height * 0.6), 18, 0.08);
+          agKernel.setTarget(clampX(r.title.x + 40), clampY(r.title.y + 30), 18, 0.08);
         }
-
-        // 3. Copy initial frame
         if (r.copy) {
-          const initW = Math.min(60, r.copy.width * 0.18) * pCreate;
-          const initH = Math.min(35, r.copy.height * 0.3) * pCreate;
-          this.ops.copyBox = pCreate * 0.18;
-          ag4.clicking = true;
-          ag4.setTarget(r.copy.x + initW, r.copy.y + initH, 18, 0.15);
-
-          // Typists arrive at starting positions
-          ag5.setTarget(r.copy.x + 4, r.copy.y + 12, 18, 0.15);
-          ag6.setTarget(r.copy.x + 4, r.copy.y + r.copy.height * 0.55, 18, 0.15);
+          agInspect.setTarget(clampX(r.copy.x + 15), clampY(r.copy.y + 15), 18, 0.08);
+          agPixel.setTarget(clampX(r.copy.x + 25), clampY(r.copy.y + r.copy.height * 0.5), 18, 0.08);
+          agDesign.setTarget(clampX(r.copy.x + 40), clampY(r.copy.y + 30), 18, 0.08);
         }
-
-        // 4. Aside initial frame
         if (r.aside) {
-          const initW = Math.min(50, r.aside.width * 0.2) * pCreate;
-          const initH = Math.min(35, r.aside.height * 0.25) * pCreate;
-          this.ops.asideBox = pCreate * 0.2;
-          ag7.clicking = true;
-          ag7.setTarget(r.aside.x + initW, r.aside.y + initH, 18, 0.15);
-          ag8.setTarget(r.aside.x + 4, r.aside.y + 14, 18, 0.15);
+          agTrace.setTarget(clampX(r.aside.x + 15), clampY(r.aside.y + 15), 18, 0.08);
+          agGrid.setTarget(clampX(r.aside.x + 35), clampY(r.aside.y + 30), 18, 0.08);
         }
-
-        // Atom prep
         if (r.atom) {
-          ag9.setTarget(r.atom.cx - 40, r.atom.cy - 40, 16, 0.1);
-          ag10.setTarget(r.atom.cx, r.atom.cy, 14, 0.1);
+          agVector.setTarget(clampX(r.atom.cx - 45), clampY(r.atom.cy - 45), 16, 0.08);
+          agCore.setTarget(clampX(r.atom.cx + 20), clampY(r.atom.cy + 20), 16, 0.08);
         }
       }
 
-      // --- PHASE 3: Synchronized Letter-by-Letter Typing + Dynamic Frame Adjustment (750 - 3200ms) ---
-      else if (elapsed < 3200) {
-        // Universal typing progress (0.0 -> 1.0)
-        const p = Math.min((elapsed - 750) / 2450, 1);
+      // -------------------------------------------------------------
+      // INTERVAL 3: 650–900ms (Settling into positions & initial frame anchors)
+      // -------------------------------------------------------------
+      else if (elapsed < 900) {
+        const pSettle = (elapsed - 650) / 250;
+        this.ops.guidesAlpha = 0.35 + pSettle * 0.25;
+
+        this.agents.forEach(ag => {
+          ag.visible = true;
+          ag.opacity = 1;
+        });
+
+        // 1. Initial Frame Anchors (Support Cursors click down to establish starting bounding handles)
+        if (r.title) {
+          const initW = Math.min(65, r.title.width * 0.18) * pSettle;
+          const initH = Math.min(40, r.title.height * 0.3) * pSettle;
+          this.ops.titleBox = pSettle * 0.15;
+          agKernel.clicking = true;
+          agKernel.setTarget(clampX(r.title.x + initW), clampY(r.title.y + initH), 16, 0.12);
+        }
+        if (r.copy) {
+          const initW = Math.min(55, r.copy.width * 0.15) * pSettle;
+          const initH = Math.min(32, r.copy.height * 0.28) * pSettle;
+          this.ops.copyBox = pSettle * 0.15;
+          agDesign.clicking = true;
+          agDesign.setTarget(clampX(r.copy.x + initW), clampY(r.copy.y + initH), 16, 0.12);
+        }
+        if (r.aside) {
+          const initW = Math.min(50, r.aside.width * 0.18) * pSettle;
+          const initH = Math.min(32, r.aside.height * 0.25) * pSettle;
+          this.ops.asideBox = pSettle * 0.15;
+          agGrid.clicking = true;
+          agGrid.setTarget(clampX(r.aside.x + initW), clampY(r.aside.y + initH), 16, 0.12);
+        }
+        if (r.eyebrow) {
+          const initW = Math.min(45, r.eyebrow.width * 0.3) * pSettle;
+          this.ops.eyebrowBox = pSettle * 0.2;
+        }
+
+        // Cursors settle right at character 0 coordinates
+        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + 2), clampY(r.eyebrow.y + r.eyebrow.height * 0.5), 16, 0.12);
+        if (r.title) {
+          agSyntax.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.22), 16, 0.12);
+          agType.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.72), 16, 0.12);
+        }
+        if (r.copy) {
+          agInspect.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + 12), 16, 0.12);
+          agPixel.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + r.copy.height * 0.55), 16, 0.12);
+        }
+        if (r.aside) agTrace.setTarget(clampX(r.aside.x + 2), clampY(r.aside.y + 14), 16, 0.12);
+        if (r.atom) {
+          agVector.setTarget(clampX(r.atom.cx - 35), clampY(r.atom.cy - 35), 14, 0.1);
+          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 14, 0.1);
+        }
+      }
+
+      // -------------------------------------------------------------
+      // INTERVAL 4: 900–2700ms (Letter-by-Letter Reconstruction, Central Timing Clock)
+      // -------------------------------------------------------------
+      else if (elapsed < 2700) {
+        // Master clock progress strictly normalized across 1800ms
+        const p = Math.min((elapsed - 900) / 1800, 1);
         this.ops.guidesAlpha = 0.65;
 
         // Release initial click states
-        ag0.clicking = false;
-        ag1.clicking = false;
-        ag4.clicking = false;
-        ag7.clicking = false;
+        agKernel.clicking = false;
+        agDesign.clicking = false;
+        agGrid.clicking = false;
 
-        // -------------------------------------------------------------
-        // 1. Eyebrow: AKS Types Status Letter-by-Letter & Adjusts Frame
-        // -------------------------------------------------------------
+        // A. Eyebrow Text & Frame Sizing
         if (r.eyebrow && tr.eyebrow && tr.eyebrow.chars.length > 0) {
           const total = tr.eyebrow.chars.length;
           const count = Math.min(total, Math.floor(p * total) + 1);
-          const currentSpan = tr.eyebrow.setCount(count);
+          const { rect } = tr.eyebrow.setCount(count);
+          this.ops.eyebrowBox = 0.2 + p * 0.8;
 
-          // Frame adjusts to enclose the typed text
-          const frameP = 0.25 + p * 0.75;
-          this.ops.eyebrowBox = frameP;
-
-          if (currentSpan) {
-            const rect = currentSpan.getBoundingClientRect();
-            const caretX = Math.round(rect.right);
-            const caretY = Math.round(rect.top);
-            const caretH = Math.round(rect.height);
-
-            // AKS leads letter typing
-            ag0.setTarget(caretX + 2, caretY + caretH * 0.5, 20, 0.2);
+          if (rect) {
+            agAKS.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.5), 20, 0.2);
             if (p < 0.98) {
-              this.carets.push({ x: caretX, y: caretY, h: caretH, color: '#F26A21' });
+              this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#F26A21' });
             }
           }
         }
 
-        // -------------------------------------------------------------
-        // 2. Title: Syntax Types Line 1, Type Types Line 2, Kernel Adjusts Frame
-        // -------------------------------------------------------------
+        // B. Headline Lines 1 & 2 + Support Frame Adjuster (Kernel)
         if (r.title) {
-          // Dynamic Frame Adjustment by Kernel
-          const frameP = 0.2 + p * 0.8;
+          // Kernel expands the Title Frame dynamically in sync with typing
+          const frameP = 0.15 + p * 0.85;
           this.ops.titleBox = frameP;
           const curW = r.title.width * frameP;
           const curH = r.title.height * frameP;
-          // Kernel stays on the bottom-right handle of the expanding frame
-          ag1.setTarget(r.title.x + curW + 8, r.title.y + curH + 6, 18, 0.15);
+          agKernel.setTarget(clampX(r.title.x + curW + 8), clampY(r.title.y + curH + 6), 18, 0.15);
 
-          // Line 1: Syntax types "I build" letter by letter
+          // Line 1: Syntax anticipates & guides "I build"
           if (tr.title1 && tr.title1.chars.length > 0) {
             const total = tr.title1.chars.length;
             const count = Math.min(total, Math.floor(p * total) + 1);
-            const currentSpan = tr.title1.setCount(count);
-
-            if (currentSpan) {
-              const rect = currentSpan.getBoundingClientRect();
-              const caretX = Math.round(rect.right);
-              const caretY = Math.round(rect.top);
-              const caretH = Math.round(rect.height);
-
-              ag2.setTarget(caretX + 2, caretY + caretH * 0.55, 20, 0.2);
+            const { rect } = tr.title1.setCount(count);
+            if (rect) {
+              agSyntax.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 20, 0.2);
               if (p < 0.98) {
-                this.carets.push({ x: caretX, y: caretY, h: caretH, color: '#242424' });
+                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#242424' });
               }
             }
           }
 
-          // Line 2: Type types "digital things." letter by letter
+          // Line 2: Type anticipates & guides "digital things."
           if (tr.title2 && tr.title2.chars.length > 0) {
             const total = tr.title2.chars.length;
             const count = Math.min(total, Math.floor(p * total) + 1);
-            const currentSpan = tr.title2.setCount(count);
-
-            if (currentSpan) {
-              const rect = currentSpan.getBoundingClientRect();
-              const caretX = Math.round(rect.right);
-              const caretY = Math.round(rect.top);
-              const caretH = Math.round(rect.height);
-
-              ag3.setTarget(caretX + 2, caretY + caretH * 0.6, 20, 0.2);
+            const { rect } = tr.title2.setCount(count);
+            if (rect) {
+              agType.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 20, 0.2);
               if (p < 0.98) {
-                this.carets.push({ x: caretX, y: caretY, h: caretH, color: '#D85816' });
+                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#D85816' });
               }
             }
           }
         }
 
-        // -------------------------------------------------------------
-        // 3. Description: Inspect Types S1, Pixel Types S2, Design Adjusts Frame
-        // -------------------------------------------------------------
+        // C. Description Sentences 1 & 2 + Support Frame Adjuster (Design)
         if (r.copy) {
-          // Dynamic Frame Adjustment by Design
-          const frameP = 0.18 + p * 0.82;
+          // Design expands the Copy Statement Frame dynamically
+          const frameP = 0.15 + p * 0.85;
           this.ops.copyBox = frameP;
           const curW = r.copy.width * frameP;
           const curH = r.copy.height * frameP;
-          // Design holds bottom-right handle to expand the statement frame
-          ag4.setTarget(r.copy.x + curW + 8, r.copy.y + curH + 6, 18, 0.15);
+          agDesign.setTarget(clampX(r.copy.x + curW + 8), clampY(r.copy.y + curH + 6), 18, 0.15);
 
-          // Sentence 1: Inspect types letter by letter
+          // Sentence 1: Inspect anticipates & guides S1
           if (tr.copy1 && tr.copy1.chars.length > 0) {
             const total = tr.copy1.chars.length;
             const count = Math.min(total, Math.floor(p * total) + 1);
-            const currentSpan = tr.copy1.setCount(count);
-
-            if (currentSpan) {
-              const rect = currentSpan.getBoundingClientRect();
-              const caretX = Math.round(rect.right);
-              const caretY = Math.round(rect.top);
-              const caretH = Math.round(rect.height);
-
-              ag5.setTarget(caretX + 2, caretY + caretH * 0.55, 20, 0.2);
+            const { rect } = tr.copy1.setCount(count);
+            if (rect) {
+              agInspect.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 20, 0.2);
               if (p < 0.98) {
-                this.carets.push({ x: caretX, y: caretY, h: caretH, color: '#F26A21' });
+                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#F26A21' });
               }
             }
           }
 
-          // Sentence 2: Pixel types letter by letter
+          // Sentence 2: Pixel anticipates & guides S2
           if (tr.copy2 && tr.copy2.chars.length > 0) {
             const total = tr.copy2.chars.length;
             const count = Math.min(total, Math.floor(p * total) + 1);
-            const currentSpan = tr.copy2.setCount(count);
-
-            if (currentSpan) {
-              const rect = currentSpan.getBoundingClientRect();
-              const caretX = Math.round(rect.right);
-              const caretY = Math.round(rect.top);
-              const caretH = Math.round(rect.height);
-
-              ag6.setTarget(caretX + 2, caretY + caretH * 0.55, 20, 0.2);
+            const { rect } = tr.copy2.setCount(count);
+            if (rect) {
+              agPixel.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 20, 0.2);
               if (p < 0.98) {
-                this.carets.push({ x: caretX, y: caretY, h: caretH, color: '#B8450A' });
+                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#B8450A' });
               }
             }
           }
         }
 
-        // -------------------------------------------------------------
-        // 4. Aside Card: Trace Types Metadata & CTA, Grid Adjusts Frame
-        // -------------------------------------------------------------
+        // D. Aside Metadata Card + Support Frame Adjuster (Grid)
         if (r.aside) {
-          // Dynamic Frame Adjustment by Grid
-          const frameP = 0.2 + p * 0.8;
+          const frameP = 0.15 + p * 0.85;
           this.ops.asideBox = frameP;
           const curW = r.aside.width * frameP;
           const curH = r.aside.height * frameP;
-          // Grid holds bottom-right handle
-          ag7.setTarget(r.aside.x + curW + 8, r.aside.y + curH + 6, 18, 0.15);
+          agGrid.setTarget(clampX(r.aside.x + curW + 8), clampY(r.aside.y + curH + 6), 18, 0.15);
 
-          // Aside content: Trace types letter by letter
+          // Trace anticipates & guides Aside Metadata
           if (tr.aside && tr.aside.chars.length > 0) {
             const total = tr.aside.chars.length;
             const count = Math.min(total, Math.floor(p * total) + 1);
-            const currentSpan = tr.aside.setCount(count);
-
-            if (currentSpan) {
-              const rect = currentSpan.getBoundingClientRect();
-              const caretX = Math.round(rect.right);
-              const caretY = Math.round(rect.top);
-              const caretH = Math.round(rect.height);
-
-              ag8.setTarget(caretX + 2, caretY + caretH * 0.6, 20, 0.2);
+            const { rect } = tr.aside.setCount(count);
+            if (rect) {
+              agTrace.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 20, 0.2);
               if (p < 0.98) {
-                this.carets.push({ x: caretX, y: caretY, h: caretH, color: '#2E2E2E' });
+                this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#2E2E2E' });
               }
             }
           }
         }
 
-        // -------------------------------------------------------------
-        // 5. 3D Atom Precision Calibration: Vector & Core
-        // -------------------------------------------------------------
+        // E. 3D Atom Orbital Calipers (Vector) & Nucleus Seating (Core)
         if (r.atom && el.atom) {
           this.ops.atomRings = Math.min(p * 1.25, 1);
           this.ops.atomCrosshair = Math.min(p * 1.5, 1);
@@ -837,22 +895,21 @@
 
           const radius = Math.min(r.atom.width, r.atom.height) * 0.4;
           const angle = p * Math.PI * 2.2;
+          agVector.setTarget(clampX(r.atom.cx + Math.cos(angle) * radius), clampY(r.atom.cy + Math.sin(angle) * radius), 18, 0.15);
 
-          // Vector orbits outer caliper
-          ag9.setTarget(r.atom.cx + Math.cos(angle) * radius, r.atom.cy + Math.sin(angle) * radius, 18, 0.15);
-
-          // Core seats central nucleus
-          ag10.setTarget(r.atom.cx, r.atom.cy, 14, 0.12);
-          ag10.clicking = p > 0.85 && p < 0.98;
+          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 14, 0.12);
+          agCore.clicking = p > 0.88 && p < 0.98;
         }
 
-        // Header reveals smoothly
+        // Header reveals softly
         if (el.header) el.header.style.opacity = String(Math.min(p * 1.8, 1));
       }
 
-      // --- PHASE 4: Simultaneous Finish & Exit with Soft Cross-fade (3200 - 4200ms) ---
-      else {
-        // All tasks finished simultaneously at 3200ms! All characters 100% visible
+      // -------------------------------------------------------------
+      // INTERVAL 5: 2700–3200ms (Hold Completed Text, Subtle Settle, Zero Bouncing)
+      // -------------------------------------------------------------
+      else if (elapsed < 3200) {
+        // Lock all character counts to 100% visible
         if (tr.eyebrow) tr.eyebrow.setCount(tr.eyebrow.chars.length);
         if (tr.title1) tr.title1.setCount(tr.title1.chars.length);
         if (tr.title2) tr.title2.setCount(tr.title2.chars.length);
@@ -861,6 +918,7 @@
         if (tr.aside) tr.aside.setCount(tr.aside.chars.length);
 
         if (el.atom) el.atom.style.opacity = '1';
+        if (el.header) el.header.style.opacity = '1';
 
         this.ops.eyebrowBox = 1;
         this.ops.titleBox = 1;
@@ -868,28 +926,96 @@
         this.ops.asideBox = 1;
         this.ops.atomRings = 1;
         this.ops.atomCrosshair = 1;
+        this.ops.guidesAlpha = 0.55;
 
-        const pExit = Math.min((elapsed - 3200) / 1000, 1);
-        this.ops.guidesAlpha = Math.max(0, 1 - pExit * 2.5);
+        // Micro-damping: smooth subtle breathing settle, no abrupt bounces
+        const pSettle = (elapsed - 2700) / 500;
+        const settleOffset = Math.sin(pSettle * Math.PI) * 1.5;
 
-        // All 11 cursors accelerate outwards to screen boundaries in a synchronized sweep
-        ag0.setTarget(-160, H * 0.15, 26, 0.09); // Top-left
-        ag1.setTarget(W + 160, -80, 28, 0.09);   // Top-right
-        ag2.setTarget(W * 0.35, -160, 24, 0.09); // Top
-        ag3.setTarget(-160, H * 0.45, 26, 0.09); // Left
-        ag4.setTarget(W * 0.4, H + 160, 24, 0.09); // Bottom
-        ag5.setTarget(-160, H * 0.85, 26, 0.09); // Bottom-left
-        ag6.setTarget(W * 0.65, H + 160, 24, 0.09); // Bottom
-        ag7.setTarget(W + 160, H * 0.85, 26, 0.09); // Bottom-right
-        ag8.setTarget(W * 0.85, H + 160, 24, 0.09); // Bottom
-        ag9.setTarget(W + 180, H * 0.45, 26, 0.09); // Right
-        ag10.setTarget(-160, H * 0.65, 26, 0.09); // Left
+        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + r.eyebrow.width + 4), clampY(r.eyebrow.y + r.eyebrow.height * 0.5 + settleOffset), 8, 0.08);
+        if (r.title) {
+          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.42), clampY(r.title.y + r.title.height * 0.22 - settleOffset), 8, 0.08);
+          agType.setTarget(clampX(r.title.x + r.title.width - 12), clampY(r.title.y + r.title.height * 0.72 + settleOffset), 8, 0.08);
+          agKernel.setTarget(clampX(r.title.x + r.title.width + 8), clampY(r.title.y + r.title.height + 6), 8, 0.08);
+        }
+        if (r.copy) {
+          agInspect.setTarget(clampX(r.copy.x + r.copy.width * 0.55), clampY(r.copy.y + 12 - settleOffset), 8, 0.08);
+          agPixel.setTarget(clampX(r.copy.x + r.copy.width - 24), clampY(r.copy.y + r.copy.height * 0.55 + settleOffset), 8, 0.08);
+          agDesign.setTarget(clampX(r.copy.x + r.copy.width + 8), clampY(r.copy.y + r.copy.height + 6), 8, 0.08);
+        }
+        if (r.aside) {
+          agTrace.setTarget(clampX(r.aside.x + r.aside.width - 15), clampY(r.aside.y + r.aside.height * 0.75 + settleOffset), 8, 0.08);
+          agGrid.setTarget(clampX(r.aside.x + r.aside.width + 8), clampY(r.aside.y + r.aside.height + 6), 8, 0.08);
+        }
+        if (r.atom) {
+          agVector.setTarget(clampX(r.atom.cx + 45), clampY(r.atom.cy - 35), 8, 0.08);
+          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 8, 0.08);
+        }
+      }
 
-        // Activate last-frame overlay at 3450ms (~25% of exit) to seamlessly bridge handoff
-        if (pExit > 0.25) {
+      // -------------------------------------------------------------
+      // INTERVAL 6: 3200–3600ms (Controlled Final Formation Convergence)
+      // -------------------------------------------------------------
+      else if (elapsed < 3600) {
+        const pForm = (elapsed - 3200) / 400;
+        this.ops.guidesAlpha = Math.max(0, 0.55 - pForm * 0.4);
+
+        // Bring all 11 cursors into a deliberate, harmonious balanced formation across composition
+        if (r.title && r.copy && r.aside) {
+          // Top orbit
+          agAKS.setTarget(clampX(r.title.x - 28), clampY(r.title.y - 12), 16, 0.12);
+          agKernel.setTarget(clampX(r.title.x + r.title.width + 18), clampY(r.title.y - 14), 16, 0.12);
+          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.35), clampY(r.title.y - 18), 16, 0.12);
+          agType.setTarget(clampX(r.title.x + r.title.width * 0.75), clampY(r.title.y - 18), 16, 0.12);
+
+          // Middle tier
+          agVector.setTarget(clampX(W * 0.88), clampY(H * 0.38), 16, 0.12);
+          agCore.setTarget(clampX(W * 0.78), clampY(H * 0.48), 16, 0.12);
+
+          // Bottom tier
+          agInspect.setTarget(clampX(r.copy.x - 24), clampY(r.copy.y + r.copy.height * 0.5), 16, 0.12);
+          agDesign.setTarget(clampX(r.copy.x + r.copy.width * 0.45), clampY(r.copy.y + r.copy.height + 20), 16, 0.12);
+          agPixel.setTarget(clampX(r.copy.x + r.copy.width + 18), clampY(r.copy.y + r.copy.height * 0.5), 16, 0.12);
+          agGrid.setTarget(clampX(r.aside.x - 20), clampY(r.aside.y + r.aside.height + 18), 16, 0.12);
+          agTrace.setTarget(clampX(r.aside.x + r.aside.width + 20), clampY(r.aside.y + r.aside.height + 18), 16, 0.12);
+        }
+      }
+
+      // -------------------------------------------------------------
+      // INTERVAL 7: 3600–4100ms (Coordinated Simultaneous Departure Sweep)
+      // -------------------------------------------------------------
+      else if (elapsed < 4100) {
+        const pDepart = (elapsed - 3600) / 500;
+        this.ops.guidesAlpha = Math.max(0, 0.15 - pDepart * 0.3);
+
+        // Exactly at 3600ms, all 11 cursors accelerate outwards to screen boundaries
+        agAKS.setTarget(-160, H * 0.12, 28, 0.08);          // Top-left
+        agSyntax.setTarget(W * 0.35, -160, 26, 0.08);       // Top
+        agType.setTarget(W * 0.72, -160, 28, 0.08);         // Top-right
+        agKernel.setTarget(W + 160, H * 0.15, 28, 0.08);    // Right
+        agVector.setTarget(W + 180, H * 0.42, 28, 0.08);    // Right
+        agCore.setTarget(-160, H * 0.52, 26, 0.08);          // Left
+        agInspect.setTarget(-160, H * 0.85, 26, 0.08);       // Bottom-left
+        agDesign.setTarget(W * 0.38, H + 160, 26, 0.08);     // Bottom
+        agPixel.setTarget(W * 0.65, H + 160, 26, 0.08);      // Bottom
+        agGrid.setTarget(W + 160, H * 0.82, 28, 0.08);       // Bottom-right
+        agTrace.setTarget(W * 0.88, H + 160, 26, 0.08);      // Bottom
+
+        // Trigger last-frame soft overlay crossfade at ~3850ms (halfway through departure)
+        if (pDepart > 0.5) {
           if (this.overlay) this.overlay.classList.add('is-last-frame');
           if (this.canvas) this.canvas.classList.add('is-exiting');
         }
+      }
+
+      // -------------------------------------------------------------
+      // INTERVAL 8: 4100–4500ms (Clean Dissolve into Live Portfolio)
+      // -------------------------------------------------------------
+      else {
+        // Complete transition handoff cleanly
+        this.agents.forEach(ag => { ag.visible = false; });
+        if (this.overlay) this.overlay.classList.add('is-last-frame');
+        if (this.canvas) this.canvas.classList.add('is-exiting');
       }
 
       this.agents.forEach(ag => ag.update());
@@ -905,7 +1031,7 @@
 
       const r = this.rects;
 
-      // 1. Subtle Alignment Rulers
+      // 1. Subtle Architectural Alignment Rulers
       if (this.ops.guidesAlpha > 0.02) {
         ctx.save();
         ctx.globalAlpha = this.ops.guidesAlpha;
@@ -1054,7 +1180,7 @@
         ctx.fillRect(x - 3, y + curH - 3, 6, 6);
         ctx.strokeRect(x - 3, y + curH - 3, 6, 6);
 
-        // Bottom-right corner (the handle being pulled by the adjust cursor)
+        // Bottom-right corner (handle pulled by adjust cursor)
         ctx.fillRect(x + curW - 3, y + curH - 3, 6, 6);
         ctx.strokeRect(x + curW - 3, y + curH - 3, 6, 6);
       }
@@ -1153,7 +1279,7 @@
 
       this.isFinished = true;
 
-      // Ensure last-frame overlay is established for a butter-smooth transition
+      // Ensure last-frame overlay is established for butter-smooth transition
       if (this.overlay) {
         this.overlay.classList.add('is-last-frame');
       }
