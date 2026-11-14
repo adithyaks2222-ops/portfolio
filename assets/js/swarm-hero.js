@@ -30,7 +30,17 @@
 (function () {
   'use strict';
 
-  // --- 1. Vector Physics Helper ---
+  // --- 1. Vector & Easing Helpers ---
+  function smoothstep(t) {
+    const c = Math.max(0, Math.min(1, t));
+    return c * c * (3 - 2 * c);
+  }
+
+  function smootherstep(t) {
+    const c = Math.max(0, Math.min(1, t));
+    return c * c * c * (c * (c * 6 - 15) + 10);
+  }
+
   class Vec2 {
     constructor(x = 0, y = 0) {
       this.x = x;
@@ -67,7 +77,7 @@
     }
   }
 
-  // --- 2. Swarm Agent Representation ---
+  // --- 2. Swarm Agent Representation with Second-Order Spring Dynamics ---
   class SwarmAgent {
     constructor(name, color, startPos, roleType = 'collaborative') {
       this.name = name;
@@ -75,27 +85,45 @@
       this.pos = startPos.copy();
       this.target = startPos.copy();
       this.startPos = startPos.copy();
+      this.vel = new Vec2(0, 0);
       this.scale = 1;
+      this.angle = 0;
       this.clicking = false;
-      this.maxSpeed = 20;
-      this.ease = 0.095;
+      this.stiffness = 0.085;
+      this.damping = 0.74;
+      this.maxSpeed = 24;
       this.visible = false;
       this.roleType = roleType; // 'primary', 'collaborative', 'support'
       this.opacity = 0;
     }
 
-    setTarget(x, y, maxSpeed = 20, ease = 0.095) {
+    setTarget(x, y, stiffness = 0.085, damping = 0.74, maxSpeed = 24) {
       if (!isNaN(x) && x !== null) this.target.x = x;
       if (!isNaN(y) && y !== null) this.target.y = y;
+      this.stiffness = stiffness;
+      this.damping = damping;
       this.maxSpeed = maxSpeed;
-      this.ease = ease;
     }
 
     update() {
-      const dx = this.target.x - this.pos.x;
-      const dy = this.target.y - this.pos.y;
-      this.pos.x += dx * this.ease;
-      this.pos.y += dy * this.ease;
+      // Second-order critically damped spring physics for buttery smooth, natural movement
+      const fx = (this.target.x - this.pos.x) * this.stiffness;
+      const fy = (this.target.y - this.pos.y) * this.stiffness;
+
+      this.vel.x = (this.vel.x + fx) * this.damping;
+      this.vel.y = (this.vel.y + fy) * this.damping;
+
+      const spd = this.vel.mag();
+      if (spd > this.maxSpeed) {
+        this.vel.mult(this.maxSpeed / spd);
+      }
+
+      this.pos.x += this.vel.x;
+      this.pos.y += this.vel.y;
+
+      // Natural subtle dynamic banking into horizontal velocity vector (max ~6deg)
+      const targetAngle = Math.max(-0.11, Math.min(0.11, this.vel.x * 0.007));
+      this.angle += (targetAngle - this.angle) * 0.16;
     }
 
     render(ctx) {
@@ -107,6 +135,7 @@
       ctx.save();
       ctx.globalAlpha = this.opacity;
       ctx.translate(x, y);
+      ctx.rotate(this.angle);
       ctx.scale(this.scale, this.scale);
 
       // Natural elevation shadow
@@ -686,25 +715,26 @@
           }
         });
 
-        // Individual curved entry targets
-        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + 10), clampY(r.eyebrow.y - 15), 18, 0.08);
+        // Individual curved entry targets with subtle perpendicular arc
+        const arc = Math.sin(pIntro * Math.PI) * 18;
+        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + 10), clampY(r.eyebrow.y - 15 - arc), 0.08, 0.75, 20);
         if (r.title) {
-          agSyntax.setTarget(clampX(r.title.x + 15), clampY(r.title.y + 15), 18, 0.08);
-          agType.setTarget(clampX(r.title.x + 30), clampY(r.title.y + r.title.height * 0.6), 18, 0.08);
-          agKernel.setTarget(clampX(r.title.x + 40), clampY(r.title.y + 30), 18, 0.08);
+          agSyntax.setTarget(clampX(r.title.x + 15), clampY(r.title.y + 15 - arc), 0.08, 0.75, 20);
+          agType.setTarget(clampX(r.title.x + 30), clampY(r.title.y + r.title.height * 0.6 + arc), 0.08, 0.75, 20);
+          agKernel.setTarget(clampX(r.title.x + 40 + arc), clampY(r.title.y + 30), 0.08, 0.75, 20);
         }
         if (r.copy) {
-          agInspect.setTarget(clampX(r.copy.x + 15), clampY(r.copy.y + 15), 18, 0.08);
-          agPixel.setTarget(clampX(r.copy.x + 25), clampY(r.copy.y + r.copy.height * 0.5), 18, 0.08);
-          agDesign.setTarget(clampX(r.copy.x + 40), clampY(r.copy.y + 30), 18, 0.08);
+          agInspect.setTarget(clampX(r.copy.x + 15), clampY(r.copy.y + 15 - arc), 0.08, 0.75, 20);
+          agPixel.setTarget(clampX(r.copy.x + 25), clampY(r.copy.y + r.copy.height * 0.5 + arc), 0.08, 0.75, 20);
+          agDesign.setTarget(clampX(r.copy.x + 40 - arc), clampY(r.copy.y + 30), 0.08, 0.75, 20);
         }
         if (r.aside) {
-          agTrace.setTarget(clampX(r.aside.x + 15), clampY(r.aside.y + 15), 18, 0.08);
-          agGrid.setTarget(clampX(r.aside.x + 35), clampY(r.aside.y + 30), 18, 0.08);
+          agTrace.setTarget(clampX(r.aside.x + 15), clampY(r.aside.y + 15 - arc), 0.08, 0.75, 20);
+          agGrid.setTarget(clampX(r.aside.x + 35 + arc), clampY(r.aside.y + 30), 0.08, 0.75, 20);
         }
         if (r.atom) {
-          agVector.setTarget(clampX(r.atom.cx - 45), clampY(r.atom.cy - 45), 16, 0.08);
-          agCore.setTarget(clampX(r.atom.cx + 20), clampY(r.atom.cy + 20), 16, 0.08);
+          agVector.setTarget(clampX(r.atom.cx - 45 - arc), clampY(r.atom.cy - 45), 0.08, 0.75, 18);
+          agCore.setTarget(clampX(r.atom.cx + 20), clampY(r.atom.cy + 20 + arc), 0.08, 0.75, 18);
         }
       }
 
@@ -713,54 +743,55 @@
       // -------------------------------------------------------------
       else if (elapsed < 900) {
         const pSettle = (elapsed - 650) / 250;
-        this.ops.guidesAlpha = 0.35 + pSettle * 0.25;
+        const spSettle = smoothstep(pSettle);
+        this.ops.guidesAlpha = 0.35 + spSettle * 0.25;
 
         this.agents.forEach(ag => {
           ag.visible = true;
           ag.opacity = 1;
         });
 
-        // 1. Initial Frame Anchors (Support Cursors click down to establish starting bounding handles)
+        // 1. Initial Frame Anchors (Support Cursors establish starting bounding handles)
         if (r.title) {
-          const initW = Math.min(65, r.title.width * 0.18) * pSettle;
-          const initH = Math.min(40, r.title.height * 0.3) * pSettle;
-          this.ops.titleBox = pSettle * 0.15;
+          const initW = Math.min(65, r.title.width * 0.18) * spSettle;
+          const initH = Math.min(40, r.title.height * 0.3) * spSettle;
+          this.ops.titleBox = spSettle * 0.15;
           agKernel.clicking = true;
-          agKernel.setTarget(clampX(r.title.x + initW), clampY(r.title.y + initH), 16, 0.12);
+          agKernel.setTarget(clampX(r.title.x + initW), clampY(r.title.y + initH), 0.11, 0.74, 18);
         }
         if (r.copy) {
-          const initW = Math.min(55, r.copy.width * 0.15) * pSettle;
-          const initH = Math.min(32, r.copy.height * 0.28) * pSettle;
-          this.ops.copyBox = pSettle * 0.15;
+          const initW = Math.min(55, r.copy.width * 0.15) * spSettle;
+          const initH = Math.min(32, r.copy.height * 0.28) * spSettle;
+          this.ops.copyBox = spSettle * 0.15;
           agDesign.clicking = true;
-          agDesign.setTarget(clampX(r.copy.x + initW), clampY(r.copy.y + initH), 16, 0.12);
+          agDesign.setTarget(clampX(r.copy.x + initW), clampY(r.copy.y + initH), 0.11, 0.74, 18);
         }
         if (r.aside) {
-          const initW = Math.min(50, r.aside.width * 0.18) * pSettle;
-          const initH = Math.min(32, r.aside.height * 0.25) * pSettle;
-          this.ops.asideBox = pSettle * 0.15;
+          const initW = Math.min(50, r.aside.width * 0.18) * spSettle;
+          const initH = Math.min(32, r.aside.height * 0.25) * spSettle;
+          this.ops.asideBox = spSettle * 0.15;
           agGrid.clicking = true;
-          agGrid.setTarget(clampX(r.aside.x + initW), clampY(r.aside.y + initH), 16, 0.12);
+          agGrid.setTarget(clampX(r.aside.x + initW), clampY(r.aside.y + initH), 0.11, 0.74, 18);
         }
         if (r.eyebrow) {
-          const initW = Math.min(45, r.eyebrow.width * 0.3) * pSettle;
-          this.ops.eyebrowBox = pSettle * 0.2;
+          const initW = Math.min(45, r.eyebrow.width * 0.3) * spSettle;
+          this.ops.eyebrowBox = spSettle * 0.2;
         }
 
-        // Cursors settle right at character 0 coordinates
-        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + 2), clampY(r.eyebrow.y + r.eyebrow.height * 0.5), 16, 0.12);
+        // Cursors settle right at character 0 coordinates with smooth cushioning
+        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + 2), clampY(r.eyebrow.y + r.eyebrow.height * 0.5), 0.11, 0.74, 18);
         if (r.title) {
-          agSyntax.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.22), 16, 0.12);
-          agType.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.72), 16, 0.12);
+          agSyntax.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.22), 0.11, 0.74, 18);
+          agType.setTarget(clampX(r.title.x + 2), clampY(r.title.y + r.title.height * 0.72), 0.11, 0.74, 18);
         }
         if (r.copy) {
-          agInspect.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + 12), 16, 0.12);
-          agPixel.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + r.copy.height * 0.55), 16, 0.12);
+          agInspect.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + 12), 0.11, 0.74, 18);
+          agPixel.setTarget(clampX(r.copy.x + 2), clampY(r.copy.y + r.copy.height * 0.55), 0.11, 0.74, 18);
         }
-        if (r.aside) agTrace.setTarget(clampX(r.aside.x + 2), clampY(r.aside.y + 14), 16, 0.12);
+        if (r.aside) agTrace.setTarget(clampX(r.aside.x + 2), clampY(r.aside.y + 14), 0.11, 0.74, 18);
         if (r.atom) {
-          agVector.setTarget(clampX(r.atom.cx - 35), clampY(r.atom.cy - 35), 14, 0.1);
-          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 14, 0.1);
+          agVector.setTarget(clampX(r.atom.cx - 35), clampY(r.atom.cy - 35), 0.09, 0.76, 16);
+          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 0.09, 0.76, 16);
         }
       }
 
@@ -770,6 +801,7 @@
       else if (elapsed < 2700) {
         // Master clock progress strictly normalized across 1800ms
         const p = Math.min((elapsed - 900) / 1800, 1);
+        const sp = smoothstep(p); // Smooth organic curve for liquid frames and fluid cursor tracking
         this.ops.guidesAlpha = 0.65;
 
         // Release initial click states
@@ -782,10 +814,10 @@
           const total = tr.eyebrow.chars.length;
           const count = Math.min(total, Math.floor(p * total) + 1);
           const { rect } = tr.eyebrow.setCount(count);
-          this.ops.eyebrowBox = 0.2 + p * 0.8;
+          this.ops.eyebrowBox = 0.2 + sp * 0.8;
 
           if (rect) {
-            agAKS.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.5), 20, 0.2);
+            agAKS.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.5), 0.15, 0.72, 22);
             if (p < 0.98) {
               this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#F26A21' });
             }
@@ -794,12 +826,12 @@
 
         // B. Headline Lines 1 & 2 + Support Frame Adjuster (Kernel)
         if (r.title) {
-          // Kernel expands the Title Frame dynamically in sync with typing
-          const frameP = 0.15 + p * 0.85;
+          // Kernel expands the Title Frame smoothly in sync with typing
+          const frameP = 0.15 + sp * 0.85;
           this.ops.titleBox = frameP;
           const curW = r.title.width * frameP;
           const curH = r.title.height * frameP;
-          agKernel.setTarget(clampX(r.title.x + curW + 8), clampY(r.title.y + curH + 6), 18, 0.15);
+          agKernel.setTarget(clampX(r.title.x + curW + 8), clampY(r.title.y + curH + 6), 0.12, 0.74, 20);
 
           // Line 1: Syntax anticipates & guides "I build"
           if (tr.title1 && tr.title1.chars.length > 0) {
@@ -807,7 +839,7 @@
             const count = Math.min(total, Math.floor(p * total) + 1);
             const { rect } = tr.title1.setCount(count);
             if (rect) {
-              agSyntax.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 20, 0.2);
+              agSyntax.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
               if (p < 0.98) {
                 this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#242424' });
               }
@@ -820,7 +852,7 @@
             const count = Math.min(total, Math.floor(p * total) + 1);
             const { rect } = tr.title2.setCount(count);
             if (rect) {
-              agType.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 20, 0.2);
+              agType.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 0.15, 0.72, 22);
               if (p < 0.98) {
                 this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#D85816' });
               }
@@ -830,12 +862,12 @@
 
         // C. Description Sentences 1 & 2 + Support Frame Adjuster (Design)
         if (r.copy) {
-          // Design expands the Copy Statement Frame dynamically
-          const frameP = 0.15 + p * 0.85;
+          // Design expands the Copy Statement Frame smoothly
+          const frameP = 0.15 + sp * 0.85;
           this.ops.copyBox = frameP;
           const curW = r.copy.width * frameP;
           const curH = r.copy.height * frameP;
-          agDesign.setTarget(clampX(r.copy.x + curW + 8), clampY(r.copy.y + curH + 6), 18, 0.15);
+          agDesign.setTarget(clampX(r.copy.x + curW + 8), clampY(r.copy.y + curH + 6), 0.12, 0.74, 20);
 
           // Sentence 1: Inspect anticipates & guides S1
           if (tr.copy1 && tr.copy1.chars.length > 0) {
@@ -843,7 +875,7 @@
             const count = Math.min(total, Math.floor(p * total) + 1);
             const { rect } = tr.copy1.setCount(count);
             if (rect) {
-              agInspect.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 20, 0.2);
+              agInspect.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
               if (p < 0.98) {
                 this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#F26A21' });
               }
@@ -856,7 +888,7 @@
             const count = Math.min(total, Math.floor(p * total) + 1);
             const { rect } = tr.copy2.setCount(count);
             if (rect) {
-              agPixel.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 20, 0.2);
+              agPixel.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.55), 0.15, 0.72, 22);
               if (p < 0.98) {
                 this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#B8450A' });
               }
@@ -866,11 +898,11 @@
 
         // D. Aside Metadata Card + Support Frame Adjuster (Grid)
         if (r.aside) {
-          const frameP = 0.15 + p * 0.85;
+          const frameP = 0.15 + sp * 0.85;
           this.ops.asideBox = frameP;
           const curW = r.aside.width * frameP;
           const curH = r.aside.height * frameP;
-          agGrid.setTarget(clampX(r.aside.x + curW + 8), clampY(r.aside.y + curH + 6), 18, 0.15);
+          agGrid.setTarget(clampX(r.aside.x + curW + 8), clampY(r.aside.y + curH + 6), 0.12, 0.74, 20);
 
           // Trace anticipates & guides Aside Metadata
           if (tr.aside && tr.aside.chars.length > 0) {
@@ -878,7 +910,7 @@
             const count = Math.min(total, Math.floor(p * total) + 1);
             const { rect } = tr.aside.setCount(count);
             if (rect) {
-              agTrace.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 20, 0.2);
+              agTrace.setTarget(clampX(rect.right + 2), clampY(rect.top + rect.height * 0.6), 0.15, 0.72, 22);
               if (p < 0.98) {
                 this.carets.push({ x: rect.right, y: rect.top, h: rect.height, color: '#2E2E2E' });
               }
@@ -888,21 +920,21 @@
 
         // E. 3D Atom Orbital Calipers (Vector) & Nucleus Seating (Core)
         if (r.atom && el.atom) {
-          this.ops.atomRings = Math.min(p * 1.25, 1);
-          this.ops.atomCrosshair = Math.min(p * 1.5, 1);
-          this.ops.atomOpacity = Math.min(p * 1.4, 1);
+          this.ops.atomRings = Math.min(sp * 1.25, 1);
+          this.ops.atomCrosshair = Math.min(sp * 1.5, 1);
+          this.ops.atomOpacity = Math.min(sp * 1.4, 1);
           el.atom.style.opacity = String(this.ops.atomOpacity);
 
           const radius = Math.min(r.atom.width, r.atom.height) * 0.4;
           const angle = p * Math.PI * 2.2;
-          agVector.setTarget(clampX(r.atom.cx + Math.cos(angle) * radius), clampY(r.atom.cy + Math.sin(angle) * radius), 18, 0.15);
+          agVector.setTarget(clampX(r.atom.cx + Math.cos(angle) * radius), clampY(r.atom.cy + Math.sin(angle) * radius), 0.12, 0.74, 20);
 
-          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 14, 0.12);
+          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 0.10, 0.76, 16);
           agCore.clicking = p > 0.88 && p < 0.98;
         }
 
         // Header reveals softly
-        if (el.header) el.header.style.opacity = String(Math.min(p * 1.8, 1));
+        if (el.header) el.header.style.opacity = String(Math.min(sp * 1.8, 1));
       }
 
       // -------------------------------------------------------------
@@ -932,24 +964,24 @@
         const pSettle = (elapsed - 2700) / 500;
         const settleOffset = Math.sin(pSettle * Math.PI) * 1.5;
 
-        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + r.eyebrow.width + 4), clampY(r.eyebrow.y + r.eyebrow.height * 0.5 + settleOffset), 8, 0.08);
+        if (r.eyebrow) agAKS.setTarget(clampX(r.eyebrow.x + r.eyebrow.width + 4), clampY(r.eyebrow.y + r.eyebrow.height * 0.5 + settleOffset), 0.08, 0.78, 10);
         if (r.title) {
-          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.42), clampY(r.title.y + r.title.height * 0.22 - settleOffset), 8, 0.08);
-          agType.setTarget(clampX(r.title.x + r.title.width - 12), clampY(r.title.y + r.title.height * 0.72 + settleOffset), 8, 0.08);
-          agKernel.setTarget(clampX(r.title.x + r.title.width + 8), clampY(r.title.y + r.title.height + 6), 8, 0.08);
+          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.42), clampY(r.title.y + r.title.height * 0.22 - settleOffset), 0.08, 0.78, 10);
+          agType.setTarget(clampX(r.title.x + r.title.width - 12), clampY(r.title.y + r.title.height * 0.72 + settleOffset), 0.08, 0.78, 10);
+          agKernel.setTarget(clampX(r.title.x + r.title.width + 8), clampY(r.title.y + r.title.height + 6), 0.08, 0.78, 10);
         }
         if (r.copy) {
-          agInspect.setTarget(clampX(r.copy.x + r.copy.width * 0.55), clampY(r.copy.y + 12 - settleOffset), 8, 0.08);
-          agPixel.setTarget(clampX(r.copy.x + r.copy.width - 24), clampY(r.copy.y + r.copy.height * 0.55 + settleOffset), 8, 0.08);
-          agDesign.setTarget(clampX(r.copy.x + r.copy.width + 8), clampY(r.copy.y + r.copy.height + 6), 8, 0.08);
+          agInspect.setTarget(clampX(r.copy.x + r.copy.width * 0.55), clampY(r.copy.y + 12 - settleOffset), 0.08, 0.78, 10);
+          agPixel.setTarget(clampX(r.copy.x + r.copy.width - 24), clampY(r.copy.y + r.copy.height * 0.55 + settleOffset), 0.08, 0.78, 10);
+          agDesign.setTarget(clampX(r.copy.x + r.copy.width + 8), clampY(r.copy.y + r.copy.height + 6), 0.08, 0.78, 10);
         }
         if (r.aside) {
-          agTrace.setTarget(clampX(r.aside.x + r.aside.width - 15), clampY(r.aside.y + r.aside.height * 0.75 + settleOffset), 8, 0.08);
-          agGrid.setTarget(clampX(r.aside.x + r.aside.width + 8), clampY(r.aside.y + r.aside.height + 6), 8, 0.08);
+          agTrace.setTarget(clampX(r.aside.x + r.aside.width - 15), clampY(r.aside.y + r.aside.height * 0.75 + settleOffset), 0.08, 0.78, 10);
+          agGrid.setTarget(clampX(r.aside.x + r.aside.width + 8), clampY(r.aside.y + r.aside.height + 6), 0.08, 0.78, 10);
         }
         if (r.atom) {
-          agVector.setTarget(clampX(r.atom.cx + 45), clampY(r.atom.cy - 35), 8, 0.08);
-          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 8, 0.08);
+          agVector.setTarget(clampX(r.atom.cx + 45), clampY(r.atom.cy - 35), 0.08, 0.78, 10);
+          agCore.setTarget(clampX(r.atom.cx), clampY(r.atom.cy), 0.08, 0.78, 10);
         }
       }
 
@@ -963,21 +995,21 @@
         // Bring all 11 cursors into a deliberate, harmonious balanced formation across composition
         if (r.title && r.copy && r.aside) {
           // Top orbit
-          agAKS.setTarget(clampX(r.title.x - 28), clampY(r.title.y - 12), 16, 0.12);
-          agKernel.setTarget(clampX(r.title.x + r.title.width + 18), clampY(r.title.y - 14), 16, 0.12);
-          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.35), clampY(r.title.y - 18), 16, 0.12);
-          agType.setTarget(clampX(r.title.x + r.title.width * 0.75), clampY(r.title.y - 18), 16, 0.12);
+          agAKS.setTarget(clampX(r.title.x - 28), clampY(r.title.y - 12), 0.10, 0.76, 18);
+          agKernel.setTarget(clampX(r.title.x + r.title.width + 18), clampY(r.title.y - 14), 0.10, 0.76, 18);
+          agSyntax.setTarget(clampX(r.title.x + r.title.width * 0.35), clampY(r.title.y - 18), 0.10, 0.76, 18);
+          agType.setTarget(clampX(r.title.x + r.title.width * 0.75), clampY(r.title.y - 18), 0.10, 0.76, 18);
 
           // Middle tier
-          agVector.setTarget(clampX(W * 0.88), clampY(H * 0.38), 16, 0.12);
-          agCore.setTarget(clampX(W * 0.78), clampY(H * 0.48), 16, 0.12);
+          agVector.setTarget(clampX(W * 0.88), clampY(H * 0.38), 0.10, 0.76, 18);
+          agCore.setTarget(clampX(W * 0.78), clampY(H * 0.48), 0.10, 0.76, 18);
 
           // Bottom tier
-          agInspect.setTarget(clampX(r.copy.x - 24), clampY(r.copy.y + r.copy.height * 0.5), 16, 0.12);
-          agDesign.setTarget(clampX(r.copy.x + r.copy.width * 0.45), clampY(r.copy.y + r.copy.height + 20), 16, 0.12);
-          agPixel.setTarget(clampX(r.copy.x + r.copy.width + 18), clampY(r.copy.y + r.copy.height * 0.5), 16, 0.12);
-          agGrid.setTarget(clampX(r.aside.x - 20), clampY(r.aside.y + r.aside.height + 18), 16, 0.12);
-          agTrace.setTarget(clampX(r.aside.x + r.aside.width + 20), clampY(r.aside.y + r.aside.height + 18), 16, 0.12);
+          agInspect.setTarget(clampX(r.copy.x - 24), clampY(r.copy.y + r.copy.height * 0.5), 0.10, 0.76, 18);
+          agDesign.setTarget(clampX(r.copy.x + r.copy.width * 0.45), clampY(r.copy.y + r.copy.height + 20), 0.10, 0.76, 18);
+          agPixel.setTarget(clampX(r.copy.x + r.copy.width + 18), clampY(r.copy.y + r.copy.height * 0.5), 0.10, 0.76, 18);
+          agGrid.setTarget(clampX(r.aside.x - 20), clampY(r.aside.y + r.aside.height + 18), 0.10, 0.76, 18);
+          agTrace.setTarget(clampX(r.aside.x + r.aside.width + 20), clampY(r.aside.y + r.aside.height + 18), 0.10, 0.76, 18);
         }
       }
 
@@ -988,21 +1020,21 @@
         const pDepart = (elapsed - 3600) / 500;
         this.ops.guidesAlpha = Math.max(0, 0.15 - pDepart * 0.3);
 
-        // Exactly at 3600ms, all 11 cursors accelerate outwards to screen boundaries
-        agAKS.setTarget(-160, H * 0.12, 28, 0.08);          // Top-left
-        agSyntax.setTarget(W * 0.35, -160, 26, 0.08);       // Top
-        agType.setTarget(W * 0.72, -160, 28, 0.08);         // Top-right
-        agKernel.setTarget(W + 160, H * 0.15, 28, 0.08);    // Right
-        agVector.setTarget(W + 180, H * 0.42, 28, 0.08);    // Right
-        agCore.setTarget(-160, H * 0.52, 26, 0.08);          // Left
-        agInspect.setTarget(-160, H * 0.85, 26, 0.08);       // Bottom-left
-        agDesign.setTarget(W * 0.38, H + 160, 26, 0.08);     // Bottom
-        agPixel.setTarget(W * 0.65, H + 160, 26, 0.08);      // Bottom
-        agGrid.setTarget(W + 160, H * 0.82, 28, 0.08);       // Bottom-right
-        agTrace.setTarget(W * 0.88, H + 160, 26, 0.08);      // Bottom
+        // Exactly at 3600ms, all 11 cursors accelerate outwards to screen boundaries with coordinated velocity
+        agAKS.setTarget(-160, H * 0.12, 0.07, 0.78, 30);          // Top-left
+        agSyntax.setTarget(W * 0.35, -160, 0.07, 0.78, 28);       // Top
+        agType.setTarget(W * 0.72, -160, 0.07, 0.78, 30);         // Top-right
+        agKernel.setTarget(W + 160, H * 0.15, 0.07, 0.78, 30);    // Right
+        agVector.setTarget(W + 180, H * 0.42, 0.07, 0.78, 30);    // Right
+        agCore.setTarget(-160, H * 0.52, 0.07, 0.78, 28);          // Left
+        agInspect.setTarget(-160, H * 0.85, 0.07, 0.78, 28);       // Bottom-left
+        agDesign.setTarget(W * 0.38, H + 160, 0.07, 0.78, 28);     // Bottom
+        agPixel.setTarget(W * 0.65, H + 160, 0.07, 0.78, 28);      // Bottom
+        agGrid.setTarget(W + 160, H * 0.82, 0.07, 0.78, 30);       // Bottom-right
+        agTrace.setTarget(W * 0.88, H + 160, 0.07, 0.78, 28);      // Bottom
 
-        // Trigger last-frame soft overlay crossfade at ~3850ms (halfway through departure)
-        if (pDepart > 0.5) {
+        // Trigger last-frame soft overlay crossfade at ~3900ms
+        if (pDepart > 0.6) {
           if (this.overlay) this.overlay.classList.add('is-last-frame');
           if (this.canvas) this.canvas.classList.add('is-exiting');
         }
@@ -1137,11 +1169,17 @@
     }
 
     drawCaret(x, y, height, color) {
-      if (Math.floor(performance.now() / 240) % 2 === 0) return;
+      const now = performance.now();
+      // Silky sinusoidal pulse between 0.35 and 1.0 (continuous harmonic wave, zero harsh strobe)
+      const breath = 0.35 + 0.65 * Math.pow(Math.sin(now * 0.0075), 2);
       const ctx = this.ctx;
       ctx.save();
+      ctx.globalAlpha = breath;
       ctx.strokeStyle = color;
       ctx.lineWidth = 2.25;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 4;
       ctx.beginPath();
       ctx.moveTo(x + 1, y + 2);
       ctx.lineTo(x + 1, y + height - 2);
@@ -1162,35 +1200,38 @@
 
       ctx.strokeRect(x, y, curW, curH);
 
-      if (progress > 0.25) {
+      if (progress > 0.22) {
         ctx.fillStyle = '#FFFFFF';
         ctx.strokeStyle = color;
         ctx.setLineDash([]);
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.25;
 
-        // Top-left corner
-        ctx.fillRect(x - 3, y - 3, 6, 6);
-        ctx.strokeRect(x - 3, y - 3, 6, 6);
+        const s = 6;
+        const hs = s / 2;
+        const drawHandle = (hx, hy) => {
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(hx - hs, hy - hs, s, s, 1.5);
+          } else {
+            ctx.rect(hx - hs, hy - hs, s, s);
+          }
+          ctx.fill();
+          ctx.stroke();
+        };
 
-        // Top-right corner
-        ctx.fillRect(x + curW - 3, y - 3, 6, 6);
-        ctx.strokeRect(x + curW - 3, y - 3, 6, 6);
-
-        // Bottom-left corner
-        ctx.fillRect(x - 3, y + curH - 3, 6, 6);
-        ctx.strokeRect(x - 3, y + curH - 3, 6, 6);
-
-        // Bottom-right corner (handle pulled by adjust cursor)
-        ctx.fillRect(x + curW - 3, y + curH - 3, 6, 6);
-        ctx.strokeRect(x + curW - 3, y + curH - 3, 6, 6);
+        // Four corner anchor handles
+        drawHandle(x, y);
+        drawHandle(x + curW, y);
+        drawHandle(x, y + curH);
+        drawHandle(x + curW, y + curH);
       }
 
-      // Dynamic Dimension Pill Badge
-      if (label && progress > 0.3) {
-        ctx.font = '600 9px "DM Mono", monospace';
+      // Dynamic Dimension Pill Badge with crisp typography
+      if (label && progress > 0.28) {
+        ctx.font = '600 9.5px "DM Mono", monospace';
         const tw = ctx.measureText(label).width;
         const pw = Math.round(tw + 14);
-        const ph = 17;
+        const ph = 18;
         const bx = Math.max(x, x + curW - pw);
         const by = y + curH + 4;
 

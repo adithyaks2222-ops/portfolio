@@ -33,14 +33,15 @@
   z-index: 1004; /* Above hero, underneath cursor canvas */
   pointer-events: none;
   opacity: 0; /* Fully transparent during build so live typing is 100% visible */
-  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity;
 }
 
-/* 3. Character-by-Character Typing Support */
+/* 3. Character-by-Character Typing Support with Soft Blooming */
 .swarm-char {
   display: inline;
-  transition: opacity 0.05s ease;
+  transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity;
 }
 
 /* Suppress pseudo-element duplicates while character spans are being actively typed */
