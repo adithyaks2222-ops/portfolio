@@ -99,25 +99,6 @@ const PORTFOLIO_PROJECTS = [
       { name: "CSS3", icon: "assets/images/icons/css3.svg" },
       { name: "JavaScript", icon: "assets/images/icons/javascript.svg" }
     ]
-  },
-  {
-    id: "geotagger",
-    title: "GeoTagger",
-    tagline: "Geolocation Verification Utility",
-    category: "GEOLOCATION",
-    shortDescription: "Photo geolocation extraction and map verification utility.",
-    status: "Prototype",
-    statusClass: "prototype",
-    previewImage: "assets/images/projects/geotagger.svg",
-    detailUrl: "projects/geotagger.html",
-    githubUrl: "https://github.com/adithyaks2222-ops",
-    liveDemoUrl: null,
-    downloadUrl: null,
-    techStack: [
-      { name: "JavaScript", icon: "assets/images/icons/javascript.svg" },
-      { name: "Maps API", icon: "assets/images/icons/chrome.svg" },
-      { name: "HTML5", icon: "assets/images/icons/html5.svg" }
-    ]
   }
 ];
 

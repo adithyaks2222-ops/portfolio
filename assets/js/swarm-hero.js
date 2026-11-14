@@ -426,7 +426,7 @@
           if (ch === '\n' || ch === '\r' || ch === '\t') continue;
           const span = document.createElement('span');
           span.className = 'swarm-char';
-          span.textContent = ch;
+          span.textContent = (segName === 'eyebrow' && ch === ' ') ? '\u00A0' : ch;
           span.style.opacity = '0';
           span.style.display = 'inline';
           span.dataset.seg = segName;
@@ -670,34 +670,26 @@
         };
       };
 
-      // 1. Eyebrow bounds: also encompass status dot location and natural container top/bottom
+      // 1. Eyebrow bounds: strictly encompass status dot and character spans for exact centering
       const eyeBounds = computeUnion([this.trackers.eyebrow]);
       if (eyeBounds) {
         if (dot) {
           const dotR = dot.getBoundingClientRect();
-          if (dotR && dotR.left > 0) {
+          if (dotR && dotR.width > 0 && dotR.left > 0) {
             eyeBounds.left = Math.min(eyeBounds.left, Math.round(dotR.left));
             eyeBounds.top = Math.min(eyeBounds.top, Math.round(dotR.top));
             eyeBounds.bottom = Math.max(eyeBounds.bottom, Math.round(dotR.bottom));
             eyeBounds.right = Math.max(eyeBounds.right, Math.round(dotR.right));
-            eyeBounds.width = eyeBounds.right - eyeBounds.left;
-            eyeBounds.height = eyeBounds.bottom - eyeBounds.top;
           }
         }
-        if (el.eyebrow) {
-          const elR = el.eyebrow.getBoundingClientRect();
-          if (elR && elR.height > 0) {
-            eyeBounds.top = Math.min(eyeBounds.top, Math.round(elR.top));
-            eyeBounds.bottom = Math.max(eyeBounds.bottom, Math.round(elR.bottom));
-            eyeBounds.height = eyeBounds.bottom - eyeBounds.top;
-          }
-        }
+        eyeBounds.width = eyeBounds.right - eyeBounds.left;
+        eyeBounds.height = eyeBounds.bottom - eyeBounds.top;
         eyeBounds.cx = Math.round((eyeBounds.left + eyeBounds.right) / 2);
         eyeBounds.cy = Math.round((eyeBounds.top + eyeBounds.bottom) / 2);
       }
 
       this.frames = {
-        eyebrow: makeCenteredFrame(eyeBounds, 14, 10),
+        eyebrow: makeCenteredFrame(eyeBounds, 14, 5),
         title: makeCenteredFrame(computeUnion([this.trackers.title1, this.trackers.title2]), 20, 14),
         copy: makeCenteredFrame(computeUnion([this.trackers.copy1, this.trackers.copy2]), 18, 14),
         aside: makeCenteredFrame(computeUnion([this.trackers.aside]), 18, 14)
@@ -1300,7 +1292,7 @@
           this.ops.eyebrowBox,
           '#F26A21',
           'STATUS · READY',
-          'bottom-right'
+          'top-right'
         );
       }
 

@@ -31,7 +31,11 @@ body.swarm-pending .hero .hero-art {
   opacity: 0 !important;
 }
 
-body.swarm-typing-active .status-dot.swarm-hidden,
+body.swarm-typing-active .status-dot.swarm-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
 body.swarm-typing-active .title-outline::before {
   opacity: 0 !important;
   display: none !important;

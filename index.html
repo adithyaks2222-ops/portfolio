@@ -17,9 +17,14 @@
     rel="stylesheet">
 
   <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    if (sessionStorage.getItem('hero_swarm_played') === '1' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      document.documentElement.classList.add('no-swarm');
+    }
+  </script>
 </head>
 
-<body>
+<body class="swarm-pending">
   <!-- ======================================================================
        00. SYSTEM PRELOADER & ASSET ORCHESTRATOR
        Synchronized 4-milestone preloader: DOM -> Fonts -> Assets -> Ready
@@ -69,7 +74,7 @@
            ====================================================================== -->
       <section class="hero section-pad">
         <div class="eyebrow reveal">
-          <span class="status-dot"></span> IMCA STUDENT · DEVELOPER · BUILDER
+          <span class="status-dot"></span><span class="eyebrow-text">IMCA STUDENT · DEVELOPER · BUILDER</span>
         </div>
 
         <h1 class="hero-title reveal">
@@ -133,199 +138,253 @@
 
           <!-- 3D Perspective Stage -->
           <div class="curved-marquee-stage">
-            <!-- ROW 1 – SKILLS (45s) -->
+            <!-- ROW 1 – Languages & Web Technologies (45s) -->
             <div class="marquee-row row-1">
               <div class="marquee-track">
                 <div class="marquee-group">
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/linux.svg" alt="Linux Systems logo" class="tech-logo-img">
+                      <img src="assets/images/icons/c.svg" alt="C logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Linux Systems</span>
+                    <span class="tech-card-name">C</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/cisco.svg" alt="Network Security logo" class="tech-logo-img">
+                      <img src="assets/images/icons/cplusplus.svg" alt="C++ logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Network Security</span>
+                    <span class="tech-card-name">C++</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/wireshark.svg" alt="Packet Analysis logo" class="tech-logo-img">
+                      <img src="assets/images/icons/csharp.svg" alt="C# logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Packet Analysis</span>
+                    <span class="tech-card-name">C#</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/kalilinux.svg" alt="Penetration Testing logo" class="tech-logo-img">
+                      <img src="assets/images/icons/java.svg" alt="Java logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Penetration Testing</span>
+                    <span class="tech-card-name">Java</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/nmap.svg" alt="Network Auditing logo" class="tech-logo-img">
+                      <img src="assets/images/icons/python.svg" alt="Python logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Network Auditing</span>
+                    <span class="tech-card-name">Python</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/sql.svg" alt="Database Design logo" class="tech-logo-img">
+                      <img src="assets/images/icons/javascript.svg" alt="JavaScript logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Database Design</span>
+                    <span class="tech-card-name">JavaScript</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/javascript.svg" alt="Full-Stack Dev logo" class="tech-logo-img">
+                      <img src="assets/images/icons/html5.svg" alt="HTML5 logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Full-Stack Dev</span>
+                    <span class="tech-card-name">HTML5</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/python.svg" alt="Backend Systems logo" class="tech-logo-img">
+                      <img src="assets/images/icons/css3.svg" alt="CSS3 logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Backend Systems</span>
+                    <span class="tech-card-name">CSS3</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/vmware.svg" alt="Virtualization logo" class="tech-logo-img">
+                      <img src="assets/images/icons/sql.svg" alt="SQL logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Virtualization</span>
+                    <span class="tech-card-name">SQL</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/flask.svg" alt="REST APIs logo" class="tech-logo-img">
+                      <img src="assets/images/icons/c.svg" alt="C logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">REST APIs</span>
+                    <span class="tech-card-name">C</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/figma.svg" alt="UI / UX Design logo" class="tech-logo-img">
+                      <img src="assets/images/icons/cplusplus.svg" alt="C++ logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">UI / UX Design</span>
+                    <span class="tech-card-name">C++</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/cisco.svg" alt="TCP / IP Protocols logo" class="tech-logo-img">
+                      <img src="assets/images/icons/csharp.svg" alt="C# logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">TCP / IP Protocols</span>
+                    <span class="tech-card-name">C#</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/java.svg" alt="Java logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Java</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/python.svg" alt="Python logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Python</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/javascript.svg" alt="JavaScript logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">JavaScript</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/html5.svg" alt="HTML5 logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">HTML5</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/css3.svg" alt="CSS3 logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">CSS3</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/sql.svg" alt="SQL logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">SQL</span>
                   </div>
                 </div>
                 <div class="marquee-group" aria-hidden="true">
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/linux.svg" alt="Linux Systems logo" class="tech-logo-img">
+                      <img src="assets/images/icons/c.svg" alt="C logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Linux Systems</span>
+                    <span class="tech-card-name">C</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/cisco.svg" alt="Network Security logo" class="tech-logo-img">
+                      <img src="assets/images/icons/cplusplus.svg" alt="C++ logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Network Security</span>
+                    <span class="tech-card-name">C++</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/wireshark.svg" alt="Packet Analysis logo" class="tech-logo-img">
+                      <img src="assets/images/icons/csharp.svg" alt="C# logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Packet Analysis</span>
+                    <span class="tech-card-name">C#</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/kalilinux.svg" alt="Penetration Testing logo" class="tech-logo-img">
+                      <img src="assets/images/icons/java.svg" alt="Java logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Penetration Testing</span>
+                    <span class="tech-card-name">Java</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/nmap.svg" alt="Network Auditing logo" class="tech-logo-img">
+                      <img src="assets/images/icons/python.svg" alt="Python logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Network Auditing</span>
+                    <span class="tech-card-name">Python</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/sql.svg" alt="Database Design logo" class="tech-logo-img">
+                      <img src="assets/images/icons/javascript.svg" alt="JavaScript logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Database Design</span>
+                    <span class="tech-card-name">JavaScript</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/javascript.svg" alt="Full-Stack Dev logo" class="tech-logo-img">
+                      <img src="assets/images/icons/html5.svg" alt="HTML5 logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Full-Stack Dev</span>
+                    <span class="tech-card-name">HTML5</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/python.svg" alt="Backend Systems logo" class="tech-logo-img">
+                      <img src="assets/images/icons/css3.svg" alt="CSS3 logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Backend Systems</span>
+                    <span class="tech-card-name">CSS3</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/vmware.svg" alt="Virtualization logo" class="tech-logo-img">
+                      <img src="assets/images/icons/sql.svg" alt="SQL logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Virtualization</span>
+                    <span class="tech-card-name">SQL</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/flask.svg" alt="REST APIs logo" class="tech-logo-img">
+                      <img src="assets/images/icons/c.svg" alt="C logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">REST APIs</span>
+                    <span class="tech-card-name">C</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/figma.svg" alt="UI / UX Design logo" class="tech-logo-img">
+                      <img src="assets/images/icons/cplusplus.svg" alt="C++ logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">UI / UX Design</span>
+                    <span class="tech-card-name">C++</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/cisco.svg" alt="TCP / IP Protocols logo" class="tech-logo-img">
+                      <img src="assets/images/icons/csharp.svg" alt="C# logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">TCP / IP Protocols</span>
+                    <span class="tech-card-name">C#</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/java.svg" alt="Java logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Java</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/python.svg" alt="Python logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Python</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/javascript.svg" alt="JavaScript logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">JavaScript</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/html5.svg" alt="HTML5 logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">HTML5</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/css3.svg" alt="CSS3 logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">CSS3</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/sql.svg" alt="SQL logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">SQL</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- ROW 2 – TECHNOLOGIES (60s) -->
+            <!-- ROW 2 – Development Technologies (60s) -->
             <div class="marquee-row row-2">
               <div class="marquee-track">
                 <div class="marquee-group">
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/python.svg" alt="Python logo" class="tech-logo-img">
+                      <img src="assets/images/icons/flask.svg" alt="Flask logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Python</span>
+                    <span class="tech-card-name">Flask</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/javascript.svg" alt="JavaScript logo" class="tech-logo-img">
+                      <img src="assets/images/icons/dotnet.svg" alt=".NET logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">JavaScript</span>
+                    <span class="tech-card-name">.NET</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/java.svg" alt="Java logo" class="tech-logo-img">
+                      <img src="assets/images/icons/bootstrap.svg" alt="Bootstrap logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Java</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/cplusplus.svg" alt="C++ logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">C++</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/csharp.svg" alt="C# logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">C#</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/c.svg" alt="C logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">C</span>
+                    <span class="tech-card-name">Bootstrap</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -335,9 +394,9 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/flask.svg" alt="Flask logo" class="tech-logo-img">
+                      <img src="assets/images/icons/npm.svg" alt="npm logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Flask</span>
+                    <span class="tech-card-name">npm</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -353,53 +412,65 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/sql.svg" alt="SQL logo" class="tech-logo-img">
+                      <img src="assets/images/icons/flask.svg" alt="Flask logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">SQL</span>
+                    <span class="tech-card-name">Flask</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/html5.svg" alt="HTML5 logo" class="tech-logo-img">
+                      <img src="assets/images/icons/dotnet.svg" alt=".NET logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">HTML5</span>
+                    <span class="tech-card-name">.NET</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/bootstrap.svg" alt="Bootstrap logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Bootstrap</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/nodejs.svg" alt="Node.js logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Node.js</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/npm.svg" alt="npm logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">npm</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/mysql.svg" alt="MySQL logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">MySQL</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/mongodb.svg" alt="MongoDB logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">MongoDB</span>
                   </div>
                 </div>
                 <div class="marquee-group" aria-hidden="true">
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/python.svg" alt="Python logo" class="tech-logo-img">
+                      <img src="assets/images/icons/flask.svg" alt="Flask logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Python</span>
+                    <span class="tech-card-name">Flask</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/javascript.svg" alt="JavaScript logo" class="tech-logo-img">
+                      <img src="assets/images/icons/dotnet.svg" alt=".NET logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">JavaScript</span>
+                    <span class="tech-card-name">.NET</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/java.svg" alt="Java logo" class="tech-logo-img">
+                      <img src="assets/images/icons/bootstrap.svg" alt="Bootstrap logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Java</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/cplusplus.svg" alt="C++ logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">C++</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/csharp.svg" alt="C# logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">C#</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/c.svg" alt="C logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">C</span>
+                    <span class="tech-card-name">Bootstrap</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -409,9 +480,9 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/flask.svg" alt="Flask logo" class="tech-logo-img">
+                      <img src="assets/images/icons/npm.svg" alt="npm logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Flask</span>
+                    <span class="tech-card-name">npm</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -427,29 +498,59 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/sql.svg" alt="SQL logo" class="tech-logo-img">
+                      <img src="assets/images/icons/flask.svg" alt="Flask logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">SQL</span>
+                    <span class="tech-card-name">Flask</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/html5.svg" alt="HTML5 logo" class="tech-logo-img">
+                      <img src="assets/images/icons/dotnet.svg" alt=".NET logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">HTML5</span>
+                    <span class="tech-card-name">.NET</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/bootstrap.svg" alt="Bootstrap logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Bootstrap</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/nodejs.svg" alt="Node.js logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Node.js</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/npm.svg" alt="npm logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">npm</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/mysql.svg" alt="MySQL logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">MySQL</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/mongodb.svg" alt="MongoDB logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">MongoDB</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- ROW 3 – TOOLS (50s) -->
+            <!-- ROW 3 – Tools & Development Environments (50s) -->
             <div class="marquee-row row-3">
               <div class="marquee-track">
                 <div class="marquee-group">
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/vscode.svg" alt="VS Code logo" class="tech-logo-img">
+                      <img src="assets/images/icons/vscode.svg" alt="Visual Studio Code logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">VS Code</span>
+                    <span class="tech-card-name">Visual Studio Code</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -465,45 +566,9 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/linux.svg" alt="Linux logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Linux</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/kalilinux.svg" alt="Kali Linux logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Kali Linux</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/wireshark.svg" alt="Wireshark logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Wireshark</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/nmap.svg" alt="Nmap logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Nmap</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
                       <img src="assets/images/icons/vmware.svg" alt="VMware logo" class="tech-logo-img">
                     </div>
                     <span class="tech-card-name">VMware</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/ollama.svg" alt="Ollama logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Ollama</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/antigravity.svg" alt="Antigravity logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Antigravity</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -513,17 +578,77 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/photoshop.svg" alt="Photoshop logo" class="tech-logo-img">
+                      <img src="assets/images/icons/postman.svg" alt="Postman logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Photoshop</span>
+                    <span class="tech-card-name">Postman</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/windows.svg" alt="Windows logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Windows</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/kalilinux.svg" alt="Kali Linux logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Kali Linux</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/vscode.svg" alt="Visual Studio Code logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Visual Studio Code</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/git.svg" alt="Git logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Git</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/github.svg" alt="GitHub logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">GitHub</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/vmware.svg" alt="VMware logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">VMware</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/figma.svg" alt="Figma logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Figma</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/postman.svg" alt="Postman logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Postman</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/windows.svg" alt="Windows logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Windows</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/kalilinux.svg" alt="Kali Linux logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Kali Linux</span>
                   </div>
                 </div>
                 <div class="marquee-group" aria-hidden="true">
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/vscode.svg" alt="VS Code logo" class="tech-logo-img">
+                      <img src="assets/images/icons/vscode.svg" alt="Visual Studio Code logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">VS Code</span>
+                    <span class="tech-card-name">Visual Studio Code</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -539,45 +664,9 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/linux.svg" alt="Linux logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Linux</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/kalilinux.svg" alt="Kali Linux logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Kali Linux</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/wireshark.svg" alt="Wireshark logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Wireshark</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/nmap.svg" alt="Nmap logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Nmap</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
                       <img src="assets/images/icons/vmware.svg" alt="VMware logo" class="tech-logo-img">
                     </div>
                     <span class="tech-card-name">VMware</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/ollama.svg" alt="Ollama logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Ollama</span>
-                  </div>
-                  <div class="tech-marquee-card">
-                    <div class="card-logo-wrap">
-                      <img src="assets/images/icons/antigravity.svg" alt="Antigravity logo" class="tech-logo-img">
-                    </div>
-                    <span class="tech-card-name">Antigravity</span>
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
@@ -587,9 +676,69 @@
                   </div>
                   <div class="tech-marquee-card">
                     <div class="card-logo-wrap">
-                      <img src="assets/images/icons/photoshop.svg" alt="Photoshop logo" class="tech-logo-img">
+                      <img src="assets/images/icons/postman.svg" alt="Postman logo" class="tech-logo-img">
                     </div>
-                    <span class="tech-card-name">Photoshop</span>
+                    <span class="tech-card-name">Postman</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/windows.svg" alt="Windows logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Windows</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/kalilinux.svg" alt="Kali Linux logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Kali Linux</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/vscode.svg" alt="Visual Studio Code logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Visual Studio Code</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/git.svg" alt="Git logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Git</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/github.svg" alt="GitHub logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">GitHub</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/vmware.svg" alt="VMware logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">VMware</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/figma.svg" alt="Figma logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Figma</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/postman.svg" alt="Postman logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Postman</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/windows.svg" alt="Windows logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Windows</span>
+                  </div>
+                  <div class="tech-marquee-card">
+                    <div class="card-logo-wrap">
+                      <img src="assets/images/icons/kalilinux.svg" alt="Kali Linux logo" class="tech-logo-img">
+                    </div>
+                    <span class="tech-card-name">Kali Linux</span>
                   </div>
                 </div>
               </div>
@@ -783,33 +932,6 @@
               </div>
             </div>
           </a>
-
-          <!-- 06: GeoTagger -->
-          <a class="project-card reveal" href="projects/geotagger.html" aria-label="View case study for GeoTagger">
-            <div class="project-visual">
-              <img src="assets/images/projects/geotagger.svg" alt="GeoTagger preview screenshot"
-                class="project-preview-img" loading="lazy">
-            </div>
-            <div class="project-info">
-              <div class="project-info-main">
-                <div class="project-title-row">
-                  <h3 class="project-card-title">GeoTagger <span class="arrow-glyph" aria-hidden="true">↗</span></h3>
-                  <span class="project-status-badge prototype">Project Prototype</span>
-                </div>
-                <p class="project-one-liner">A location-based photo organization and verification tool.</p>
-              </div>
-              <div class="project-tech-pills">
-                <span class="tech-pill-mini"><img src="assets/images/icons/html5.svg" alt=""
-                    class="tech-icon-mini"><span>HTML5</span></span>
-                <span class="tech-pill-mini"><img src="assets/images/icons/css3.svg" alt=""
-                    class="tech-icon-mini"><span>CSS3</span></span>
-                <span class="tech-pill-mini"><img src="assets/images/icons/javascript.svg" alt=""
-                    class="tech-icon-mini"><span>JavaScript</span></span>
-                <span class="tech-pill-mini"><img src="assets/images/icons/chrome.svg" alt=""
-                    class="tech-icon-mini"><span>Google Maps</span></span>
-              </div>
-            </div>
-          </a>
         </div>
 
         <a class="all-work-link reveal" href="https://github.com/adithyaks2222-ops" target="_blank" rel="noreferrer">
@@ -937,7 +1059,7 @@
         <div class="about-academic-wrap">
           <div class="academic-subhead-row">
             <div>
-              <h3>Academic Journey &amp; <span>Foundations.</span></h3>
+              <h3>Technical <span>Foundations.</span></h3>
             </div>
             <p class="academic-lead-text">
               A comprehensive five-year integrated computer science curriculum combining theoretical rigor in
@@ -976,84 +1098,42 @@
             </div>
           </div>
 
-          <!-- Curriculum Focus Pillars -->
+          <!-- Technical Foundations Pillars -->
           <div class="curriculum-grid">
             <div class="curriculum-card">
-              <span class="curriculum-card-num">PILLAR 01</span>
-              <h4>Data Structures &amp; Algorithms</h4>
-              <p>Linear and non-linear memory structures, search/sort optimization, binary trees, graph algorithms, and
-                asymptotic runtime analysis.</p>
-              <div class="curriculum-tags">
-                <span>Trees &amp; Graphs</span>
-                <span>O(n) Analysis</span>
-                <span>Sorting</span>
-                <span>Dynamic Memory</span>
-              </div>
+              <span class="curriculum-card-num">01</span>
+              <h4>Programming</h4>
+              <p>Learning programming fundamentals and developing practical problem-solving skills.</p>
             </div>
 
             <div class="curriculum-card">
-              <span class="curriculum-card-num">PILLAR 02</span>
-              <h4>Object-Oriented Architecture</h4>
-              <p>Modular systems programming, object modeling, inheritance contracts, polymorphism, and design patterns
-                across compiled runtimes.</p>
-              <div class="curriculum-tags">
-                <span>Java</span>
-                <span>C++</span>
-                <span>C#</span>
-                <span>OOP Patterns</span>
-              </div>
+              <span class="curriculum-card-num">02</span>
+              <h4>Software Development</h4>
+              <p>Exploring application development, object-oriented programming and software design.</p>
             </div>
 
             <div class="curriculum-card">
-              <span class="curriculum-card-num">PILLAR 03</span>
-              <h4>Computer Networks &amp; Protocols</h4>
-              <p>Seven-layer OSI and TCP/IP stack models, packet telemetry, CIDR subnetting, DNS resolution, and raw
-                socket communications.</p>
-              <div class="curriculum-tags">
-                <span>TCP/IP Stack</span>
-                <span>Subnetting</span>
-                <span>Sockets</span>
-                <span>Packet Analysis</span>
-              </div>
+              <span class="curriculum-card-num">03</span>
+              <h4>Computer Networking</h4>
+              <p>Building knowledge of networking concepts, TCP/IP, OSI models and IP addressing.</p>
             </div>
 
             <div class="curriculum-card">
-              <span class="curriculum-card-num">PILLAR 04</span>
-              <h4>Database Management &amp; SQL</h4>
-              <p>Relational database architecture, third normal form schema decomposition, complex joins, indexing, and
-                PL/SQL stored routines.</p>
-              <div class="curriculum-tags">
-                <span>PostgreSQL</span>
-                <span>MySQL</span>
-                <span>PL/SQL</span>
-                <span>Normalization</span>
-              </div>
+              <span class="curriculum-card-num">04</span>
+              <h4>Database Management</h4>
+              <p>Learning SQL, database operations, queries and data management.</p>
             </div>
 
             <div class="curriculum-card">
-              <span class="curriculum-card-num">PILLAR 05</span>
-              <h4>Operating Systems &amp; Concurrency</h4>
-              <p>Kernel-level process scheduling, thread synchronization, memory virtualization, deadlocks, and POSIX
-                Linux environments.</p>
-              <div class="curriculum-tags">
-                <span>Process Models</span>
-                <span>POSIX</span>
-                <span>Concurrency</span>
-                <span>Linux CLI</span>
-              </div>
+              <span class="curriculum-card-num">05</span>
+              <h4>Operating Systems</h4>
+              <p>Understanding processes, memory management, operating system architecture and virtualization.</p>
             </div>
 
             <div class="curriculum-card">
-              <span class="curriculum-card-num">PILLAR 06</span>
-              <h4>Defensive Security &amp; Web Systems</h4>
-              <p>Secure client-server communication, OWASP threat mitigation, authentication flows, web telemetry
-                inspection, and resilient DOM interfaces.</p>
-              <div class="curriculum-tags">
-                <span>OWASP Top 10</span>
-                <span>Secure Coding</span>
-                <span>Web Architecture</span>
-                <span>Inspection</span>
-              </div>
+              <span class="curriculum-card-num">06</span>
+              <h4>Cybersecurity</h4>
+              <p>Exploring cybersecurity fundamentals, network security and ethical hacking through hands-on learning.</p>
             </div>
           </div>
         </div>
@@ -1091,17 +1171,96 @@
           </div>
         </div>
 
-        <!-- Verified Learning Row -->
+        <!-- Verified Certifications Subheading & Grid -->
+        <div class="credentials-header reveal">
+          <span class="tiny-label">VERIFIED CREDENTIALS</span>
+          <h3 class="credentials-heading">Licenses &amp; <span>Certifications.</span></h3>
+        </div>
+
         <div class="credentials-row reveal">
+          <!-- 01 — C# -->
           <div class="credential-box">
-            <span class="badge">VERIFIED CREDENTIAL</span>
-            <h4>IBM SkillsBuild — Prompt Engineering</h4>
-            <p>Foundations of model prompts, context structuring, instruction framing, and AI interaction paradigms.</p>
+            <div class="credential-main">
+              <div class="credential-meta">
+                <span class="badge">HackerRank</span>
+                <span class="credential-date">Oct 2026</span>
+              </div>
+              <h4 class="credential-title">C#</h4>
+            </div>
+            <a href="https://www.hackerrank.com/certificates/103be62753ad" class="credential-link" target="_blank" rel="noopener noreferrer" aria-label="View C# certificate">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </a>
           </div>
+
+          <!-- 02 — Networking Basics -->
           <div class="credential-box">
-            <span class="badge">VERIFIED COURSEWORK</span>
-            <h4>Cisco Networking Academy — Networking Basics</h4>
-            <p>TCP/IP stack, packet routing, subnets, switches, and core networking architectural principles.</p>
+            <div class="credential-main">
+              <div class="credential-meta">
+                <span class="badge">Cisco Networking Academy</span>
+                <span class="credential-date">Oct 2026</span>
+              </div>
+              <h4 class="credential-title">Networking Basics</h4>
+            </div>
+            <button class="credential-link is-disabled" type="button" disabled aria-disabled="true" aria-label="View Networking Basics certificate (link unavailable)" title="Original verification URL required">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- 03 — Getting Started with Generative AI -->
+          <div class="credential-box">
+            <div class="credential-main">
+              <div class="credential-meta">
+                <span class="badge">IBM</span>
+                <span class="credential-date">Jun 2026</span>
+              </div>
+              <h4 class="credential-title">Getting Started with Generative AI</h4>
+            </div>
+            <button class="credential-link is-disabled" type="button" disabled aria-disabled="true" aria-label="View Getting Started with Generative AI certificate (link unavailable)" title="Original verification URL required">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- 04 — SQL -->
+          <div class="credential-box">
+            <div class="credential-main">
+              <div class="credential-meta">
+                <span class="badge">HackerRank</span>
+                <span class="credential-date">May 2026</span>
+              </div>
+              <h4 class="credential-title">SQL</h4>
+            </div>
+            <a href="https://www.hackerrank.com/certificates/95e561bd9211" class="credential-link" target="_blank" rel="noopener noreferrer" aria-label="View SQL certificate">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </a>
+          </div>
+
+          <!-- 05 — Craft Precise Prompts for AI Models -->
+          <div class="credential-box">
+            <div class="credential-main">
+              <div class="credential-meta">
+                <span class="badge">IBM</span>
+                <span class="credential-date">Mar 2026</span>
+              </div>
+              <h4 class="credential-title">Craft Precise Prompts for AI Models</h4>
+            </div>
+            <button class="credential-link is-disabled" type="button" disabled aria-disabled="true" aria-label="View Craft Precise Prompts for AI Models certificate (link unavailable)" title="Original verification URL required">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </button>
           </div>
         </div>
       </section>

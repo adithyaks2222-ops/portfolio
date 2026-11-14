@@ -599,6 +599,10 @@ textarea {
   margin-bottom: 20px;
 }
 
+.eyebrow-text {
+  display: inline;
+}
+
 .status-dot {
   width: 7px;
   height: 7px;
@@ -1322,40 +1326,138 @@ textarea {
   margin: 0;
 }
 
+.credentials-header {
+  margin-top: 56px;
+  margin-bottom: 24px;
+}
+
+.credentials-heading {
+  font-family: var(--display, "Manrope", sans-serif);
+  font-size: clamp(24px, 3.5vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--color-ink);
+  margin: 6px 0 0;
+}
+
+.credentials-heading span {
+  color: var(--accent);
+}
+
 .credentials-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-  margin-top: 40px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.25rem;
+  margin-top: 24px;
 }
 
 .credential-box {
   background: var(--surface-white);
   border: 1px solid var(--line);
-  padding: 24px;
+  padding: 22px 24px;
   border-radius: var(--radius-sm);
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease;
+}
+
+.credential-box:hover {
+  transform: translateY(-3px);
+  border-color: rgba(242, 106, 33, 0.45);
+  box-shadow: 0 10px 24px rgba(23, 24, 22, 0.06);
+}
+
+.credential-main {
+  display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.credential-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .credential-box .badge {
   font-family: var(--mono, "DM Mono", monospace);
-  font-size: 8px;
-  color: var(--accent-dark);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  text-transform: uppercase;
 }
 
-.credential-box h4 {
+.credential-date {
+  font-family: var(--mono, "DM Mono", monospace);
+  font-size: 10px;
+  color: #8a8c82;
+}
+
+.credential-box .credential-title {
   font-family: var(--display, "Manrope", sans-serif);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--color-ink);
   margin: 0;
 }
 
-.credential-box p {
-  font-size: 11px;
+
+.credential-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--color-ink);
+  background: var(--paper);
+  text-decoration: none;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+}
+
+.credential-link svg {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.25s ease;
+}
+
+.credential-box:hover .credential-link:not(.is-disabled):not([disabled]),
+.credential-link:not(.is-disabled):not([disabled]):hover,
+.credential-link:not(.is-disabled):not([disabled]):focus-visible {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.credential-box:hover .credential-link:not(.is-disabled):not([disabled]) svg,
+.credential-link:not(.is-disabled):not([disabled]):hover svg,
+.credential-link:not(.is-disabled):not([disabled]):focus-visible svg {
+  transform: translate(2px, -2px);
+  stroke: #FFFFFF;
+}
+
+.credential-link:focus-visible {
+  box-shadow: 0 0 0 3px rgba(242, 106, 33, 0.35);
+}
+
+.credential-link.is-disabled,
+button.credential-link[disabled] {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: auto;
+  border-color: var(--line);
+  background: transparent;
   color: var(--muted);
-  margin: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -2473,7 +2575,7 @@ html.gsap-active .reveal {
   font-size: 12px;
   line-height: 1.6;
   color: var(--color-muted);
-  margin: 0 0 14px;
+  margin: 0;
   flex-grow: 1;
 }
 
@@ -2756,7 +2858,7 @@ html.gsap-active .reveal {
    BENTO GRID ASYMMETRICAL COLUMN SPANS:
    Row 1: Card 1 (7 cols - Featured) + Card 2 (5 cols - Companion)
    Row 2: Card 3 (5 cols - Compact)  + Card 4 (7 cols - Featured)
-   Row 3: Card 5 (7 cols - Featured) + Card 6 (5 cols - Companion)
+   Row 3: Card 5 (12 cols - Wide Feature Showcase)
    ========================================================================== */
 .project-card:nth-child(1) {
   grid-column: span 7;
@@ -2775,18 +2877,18 @@ html.gsap-active .reveal {
 }
 
 .project-card:nth-child(5) {
-  grid-column: span 7;
-}
-
-.project-card:nth-child(6) {
-  grid-column: span 5;
+  grid-column: span 12;
 }
 
 /* Featured (7-col) Cards get wider visual aspect ratio and richer padding */
 .project-card:nth-child(1) .project-visual,
-.project-card:nth-child(4) .project-visual,
-.project-card:nth-child(5) .project-visual {
+.project-card:nth-child(4) .project-visual {
   aspect-ratio: 16 / 9.2;
+}
+
+/* Wide Feature Showcase (12-col) Card gets cinematic widescreen ratio */
+.project-card:nth-child(5) .project-visual {
+  aspect-ratio: 21 / 9;
 }
 
 .project-card:nth-child(1) .project-info,
@@ -2809,20 +2911,17 @@ html.gsap-active .reveal {
 
 /* Companion (5-col) Cards get balanced proportions */
 .project-card:nth-child(2) .project-visual,
-.project-card:nth-child(3) .project-visual,
-.project-card:nth-child(6) .project-visual {
+.project-card:nth-child(3) .project-visual {
   aspect-ratio: 16 / 10;
 }
 
 .project-card:nth-child(2) .project-info,
-.project-card:nth-child(3) .project-info,
-.project-card:nth-child(6) .project-info {
+.project-card:nth-child(3) .project-info {
   padding: 26px 28px 28px;
 }
 
 .project-card:nth-child(2) .project-card-title,
-.project-card:nth-child(3) .project-card-title,
-.project-card:nth-child(6) .project-card-title {
+.project-card:nth-child(3) .project-card-title {
   font-size: 21.5px;
 }
 

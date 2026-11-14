@@ -19,6 +19,8 @@
 .curved-marquee-section {
   padding-top: 130px;
   padding-bottom: 140px;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
   background-color: var(--marquee-bg);
   color: var(--marquee-ink);
   position: relative;
@@ -50,6 +52,8 @@
   perspective: 1200px;
   perspective-origin: 50% 50%;
   contain: layout style;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Gradient edge masking to blend seamlessly into background */
@@ -217,12 +221,17 @@
   flex-shrink: 0;
   cursor: default;
   user-select: none;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 /* When box fills with black color: text is ALWAYS orange! When box returns to white: text turns back! */
 .curved-marquee-section .tech-marquee-card:hover,
 .curved-marquee-section .tech-marquee-card:focus-visible,
-.curved-marquee-section .tech-marquee-card:active {
+.curved-marquee-section .tech-marquee-card:active,
+.curved-marquee-section .tech-marquee-card.is-touched {
   background-color: #242424;
   border-color: #F26A21;
   transform: translateY(-3px);
@@ -238,7 +247,9 @@
   transition: transform 0.25s ease;
 }
 
-.tech-marquee-card:hover .card-logo-wrap {
+.tech-marquee-card:hover .card-logo-wrap,
+.tech-marquee-card:active .card-logo-wrap,
+.tech-marquee-card.is-touched .card-logo-wrap {
   transform: translateY(-2px) scale(1.08);
 }
 
@@ -259,28 +270,38 @@
   text-align: center;
   transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.32s ease;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .curved-marquee-section .tech-marquee-card:hover .tech-card-name,
 .curved-marquee-section .tech-marquee-card:focus-visible .tech-card-name,
-.curved-marquee-section .tech-marquee-card:active .tech-card-name {
+.curved-marquee-section .tech-marquee-card:active .tech-card-name,
+.curved-marquee-section .tech-marquee-card.is-touched .tech-card-name {
   color: #F26A21;
   text-shadow: 0 0 10px rgba(242, 106, 33, 0.65);
 }
 
 /* ==========================================================================
-   Responsive Adaptations
+   Responsive Adaptations & Peak Mobile Tuning
    ========================================================================== */
 @media (max-width: 900px) {
   .curved-marquee-section {
-    padding-top: 80px;
-    padding-bottom: 85px;
+    padding-top: 70px;
+    padding-bottom: 75px;
   }
 
   .curved-marquee-viewport {
-    padding: 48px 0;
-    height: clamp(440px, 58vh, 520px);
-    min-height: 440px;
+    padding: 38px 0;
+    height: clamp(430px, 55vh, 490px);
+    min-height: 430px;
+    perspective: 1000px;
+  }
+
+  .stage-cutout {
+    --cutout-z: 130px;
+    height: clamp(310px, 46vh, 400px);
   }
 
   .curved-marquee-stage {
@@ -293,7 +314,7 @@
   }
 
   .tech-marquee-card {
-    width: 130px;
+    width: 132px;
     height: 105px;
     border-radius: 12px;
     gap: 8px;
@@ -313,53 +334,176 @@
   .tech-card-name {
     font-size: 10px;
   }
-
 }
 
 @media (max-width: 640px) {
   .curved-marquee-section {
-    padding-top: 65px;
-    padding-bottom: 70px;
+    padding-top: 48px;
+    padding-bottom: 52px;
   }
 
   .curved-marquee-viewport {
-    padding: 34px 0;
-    min-height: 380px;
+    padding: 24px 0 28px;
+    height: auto;
+    min-height: 370px;
+    perspective: 850px;
+  }
+
+  .stage-cutout {
+    --cutout-z: 90px;
+    height: clamp(250px, 39vh, 310px);
+    max-width: 62vw;
+    filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.18));
   }
 
   .curved-marquee-stage {
-    gap: 14px;
+    gap: 13px;
   }
 
   .marquee-group {
-    gap: 14px;
-    padding-right: 14px;
+    gap: 13px;
+    padding-right: 13px;
   }
 
   .tech-marquee-card {
-    width: 110px;
-    height: 92px;
-    border-radius: 10px;
+    width: 118px;
+    height: 90px;
+    border-radius: 12px;
     gap: 6px;
-    padding: 8px;
+    padding: 8px 6px;
   }
 
   .card-logo-wrap {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
 
   .tech-logo-img {
-    width: 27px;
-    height: 27px;
+    width: 28px;
+    height: 28px;
   }
 
   .tech-card-name {
-    font-size: 9px;
+    font-size: 9.5px;
+    letter-spacing: 0.01em;
   }
 
   .marquee-fade-mask {
-    width: 70px;
+    width: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .curved-marquee-section {
+    padding-top: 40px;
+    padding-bottom: 44px;
+  }
+
+  .curved-marquee-viewport {
+    padding: 18px 0 22px;
+    height: auto;
+    min-height: 330px;
+    perspective: 700px;
+  }
+
+  .stage-cutout {
+    --cutout-z: 60px;
+    height: clamp(210px, 34vh, 260px);
+    max-width: 58vw;
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.18));
+  }
+
+  .curved-marquee-stage {
+    gap: 11px;
+  }
+
+  .marquee-group {
+    gap: 11px;
+    padding-right: 11px;
+  }
+
+  .tech-marquee-card {
+    width: 112px;
+    height: 84px;
+    border-radius: 11px;
+    gap: 5px;
+    padding: 7px 5px;
+    box-shadow: 0 2px 8px rgba(23, 24, 22, 0.05);
+  }
+
+  .card-logo-wrap {
+    width: 30px;
+    height: 30px;
+  }
+
+  .tech-logo-img {
+    width: 25px;
+    height: 25px;
+  }
+
+  .tech-card-name {
+    font-size: 8.8px;
+    letter-spacing: 0.005em;
+  }
+
+  .marquee-fade-mask {
+    width: 32px;
+  }
+
+  .marquee-fade-mask.mask-left {
+    background: linear-gradient(to right, #F5F4EF 25%, rgba(245, 244, 239, 0.8) 65%, rgba(245, 244, 239, 0) 100%);
+  }
+
+  .marquee-fade-mask.mask-right {
+    background: linear-gradient(to left, #F5F4EF 25%, rgba(245, 244, 239, 0.8) 65%, rgba(245, 244, 239, 0) 100%);
+  }
+}
+
+@media (max-width: 360px) {
+  .curved-marquee-viewport {
+    padding: 14px 0 18px;
+    min-height: 300px;
+  }
+
+  .stage-cutout {
+    --cutout-z: 45px;
+    height: clamp(180px, 30vh, 220px);
+    max-width: 54vw;
+  }
+
+  .curved-marquee-stage {
+    gap: 9px;
+  }
+
+  .marquee-group {
+    gap: 9px;
+    padding-right: 9px;
+  }
+
+  .tech-marquee-card {
+    width: 100px;
+    height: 78px;
+    border-radius: 10px;
+    gap: 4px;
+    padding: 6px 4px;
+  }
+
+  .card-logo-wrap {
+    width: 26px;
+    height: 26px;
+  }
+
+  .tech-logo-img {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tech-card-name {
+    font-size: 8px;
+  }
+
+  .marquee-fade-mask {
+    width: 24px;
   }
 }
 

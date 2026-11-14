@@ -1233,7 +1233,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-      // Cluster 2: Cards 4, 5, 6 (CodeBurner, StarkForge, GeoTagger)
+      // Cluster 2: Cards 4, 5 (CodeBurner, StarkForge)
 
       if (projectCards.length > 3) {
 
@@ -1244,7 +1244,7 @@ document.addEventListener("DOMContentLoaded", () => {
             once: true,
           },
           onComplete: () => {
-            gsap.set([projectCards[3], projectCards[4], projectCards[5]], { clearProps: "transform,opacity" });
+            gsap.set([projectCards[3], projectCards[4]].filter(Boolean), { clearProps: "transform,opacity" });
           }
         });
 
@@ -1269,20 +1269,6 @@ document.addEventListener("DOMContentLoaded", () => {
             { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
 
             0.1
-
-          );
-
-        }
-
-        if (projectCards[5]) {
-
-          cluster2.fromTo(projectCards[5],
-
-            { x: 65 * xMult, y: 40, rotation: 1.2 * rotMult, scale: 0.93, opacity: 0 },
-
-            { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-            0.2
 
           );
 
@@ -1633,7 +1619,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const boxes = credentialsRow.querySelectorAll(".credential-box");
 
-      if (boxes.length >= 2) {
+      if (boxes.length > 0) {
 
         const credTl = gsap.timeline({
 
@@ -1653,27 +1639,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-        credTl.fromTo(boxes[0],
+        boxes.forEach((box, bIdx) => {
 
-          { x: -50 * xMult, y: 30, rotation: -1.2 * rotMult, scale: 0.94, opacity: 0 },
+          const xDir = (bIdx % 2 === 0 ? -30 : 30) * xMult;
 
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
+          credTl.fromTo(box,
 
-          0
+            { x: xDir, y: 25, scale: 0.96, opacity: 0 },
 
-        );
+            { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "power2.out" },
 
+            bIdx * 0.08
 
+          );
 
-        credTl.fromTo(boxes[1],
-
-          { x: 50 * xMult, y: 30, rotation: 1.2 * rotMult, scale: 0.94, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-          0.1
-
-        );
+        });
 
       }
 
@@ -2214,65 +2194,72 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // Reusable Float32Array to eliminate per-frame garbage collection
-
     const centers = new Float32Array(cards.length);
 
+    // Enhanced mobile touch feedback: tap to briefly highlight without sticking
+    cards.forEach((card) => {
+      let touchTimeout = null;
+      card.addEventListener("touchstart", () => {
+        card.classList.add("is-touched");
+      }, { passive: true });
 
+      card.addEventListener("touchend", () => {
+        clearTimeout(touchTimeout);
+        touchTimeout = setTimeout(() => {
+          card.classList.remove("is-touched");
+        }, 900);
+      }, { passive: true });
+
+      card.addEventListener("touchcancel", () => {
+        card.classList.remove("is-touched");
+      }, { passive: true });
+    });
 
     function tick() {
-
       if (!isVisible) {
-
         rafId = null;
-
         return;
-
       }
 
+      const winWidth = window.innerWidth;
+      const isMobile = winWidth <= 768;
+      const isSmallMobile = winWidth <= 480;
 
+      const viewportCenter = winWidth * 0.5;
+      const effectiveHalfWidth = isSmallMobile
+        ? winWidth * 0.95
+        : isMobile
+          ? winWidth * 0.75
+          : winWidth * 0.5;
 
-      const viewportCenter = window.innerWidth * 0.5;
-
-      const halfWidth = window.innerWidth * 0.5;
-
-
+      const maxRot = isSmallMobile ? 18 : isMobile ? 26 : 45;
+      const scaleFactor = isSmallMobile ? 0.08 : isMobile ? 0.16 : 0.4;
 
       // Batch Pass 1: Read all card horizontal centers
-
       for (let i = 0; i < cards.length; i++) {
-
         const rect = cards[i].getBoundingClientRect();
-
         centers[i] = rect.left + rect.width * 0.5;
-
       }
 
-
-
-      // Batch Pass 2: Compute and write 3D transforms
-
+      // Batch Pass 2: Compute and write 3D transforms with offscreen culling
       for (let i = 0; i < cards.length; i++) {
+        const center = centers[i];
 
-        const rawNormX = (centers[i] - viewportCenter) / halfWidth;
+        // Skip cards well outside viewport to maximize mobile 60fps/120fps performance
+        if (center < -120 || center > winWidth + 120) {
+          continue;
+        }
 
-        const normX = Math.max(-1.5, Math.min(1.5, rawNormX));
-
+        const rawNormX = (center - viewportCenter) / effectiveHalfWidth;
+        const normX = Math.max(-1.4, Math.min(1.4, rawNormX));
         const absNormX = Math.abs(normX);
+        const scale = 1 + (absNormX * absNormX) * scaleFactor;
+        const rotY = normX * -maxRot;
 
-        const scale = 1 + (absNormX * absNormX) * 0.4;
-
-        const rotY = normX * -45;
-
-
-
-        cards[i].style.transform = `rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-
+        cards[i].style.transform = `rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
       }
-
-
 
       rafId = requestAnimationFrame(tick);
-
     }
 
 
