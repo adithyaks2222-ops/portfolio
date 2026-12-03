@@ -64,7 +64,7 @@ body.swarm-typing-active .title-outline::before {
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(245, 244, 239, 0.45);
+  background-color: rgba(23, 23, 23, 0.55);
   backdrop-filter: blur(1px);
   -webkit-backdrop-filter: blur(1px);
   z-index: 1004; /* Above hero, underneath cursor canvas */

@@ -1261,7 +1261,7 @@
       if (this.ops.guidesAlpha > 0.02) {
         ctx.save();
         ctx.globalAlpha = this.ops.guidesAlpha;
-        ctx.strokeStyle = '#D8D8D1';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
         ctx.lineWidth = 1;
         ctx.setLineDash([3, 4]);
 
@@ -1304,7 +1304,7 @@
           fTitle.width,
           fTitle.height,
           this.ops.titleBox,
-          '#171717',
+          'rgba(245, 245, 245, 0.45)',
           `${fTitle.width} × ${fTitle.height}px`,
           'top-right'
         );
@@ -1330,7 +1330,7 @@
           fCopy.width,
           fCopy.height,
           this.ops.copyBox,
-          '#242424',
+          'rgba(245, 245, 245, 0.35)',
           `STATEMENT · ${fCopy.width} × ${fCopy.height}px`,
           'bottom-left'
         );
@@ -1503,9 +1503,9 @@
         ctx.font = '600 9px "DM Mono", monospace';
         const badge = 'QUANTUM CORE · 3D';
         const tw = ctx.measureText(badge).width;
-        ctx.fillStyle = '#171717';
+        ctx.fillStyle = '#292929';
         ctx.fillRect(cx - tw / 2 - 4, cy + radius * 0.5, tw + 8, 15);
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#F5F5F5';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(badge, cx, cy + radius * 0.5 + 7.5);

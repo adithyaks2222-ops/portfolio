@@ -293,15 +293,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-// ==========================================================================
+  // ==========================================================================
   // SIGNATURE INTERACTION: SOPHISTICATED LIQUID CURSOR NAVIGATION
   // Liquid drop follows pointer inside navbar, stretches, absorbs hovered links,
   // fills with solid charcoal (#242424), and contracts smoothly upon exit.
   // ==========================================================================
   function initNavLiquidCursor() {
-    if (typeof gsap === "undefined") return;
     const nav = document.querySelector(".main-nav");
     if (!nav) return;
+
+    if (typeof window.GooeyNav !== "undefined") {
+      const links = Array.from(nav.querySelectorAll("a"));
+      const initialIdx = Math.max(0, links.findIndex((a) => a.classList.contains("active")));
+      window.__gooeyNav = window.GooeyNav.mount(nav, {
+        initialActiveIndex: initialIdx,
+        pillColor: "#F26A21",
+        colors: ["#F26A21", "#FF803F"],
+        particleCount: 10,
+        spread: 110,
+        animationTime: 800,
+        timeVariance: 280,
+        gooeyness: 0.55,
+        wobble: 0.22,
+        hoverEffect: true
+      });
+      return;
+    }
+
+    if (typeof gsap === "undefined") return;
 
     // Respect touch devices and reduced-motion preferences
     if (window.matchMedia("(hover: none)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -502,12 +521,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ==========================================================================
   // PREMIUM LIQUID SMOOTH SCROLLING ENGINE
-  // Natural momentum LERP scroller with precision trackpad detection,
-  // 60/120 FPS requestAnimationFrame synchronization, GSAP ScrollTrigger
-  // integration, silk-smooth anchor glides, and 100% native mobile touch passthrough.
+  // ==========================================================================
+  // 2. NATIVE SCROLLING & SMOOTH ANCHOR NAVIGATION
+  // Preserves 100% native browser/trackpad scroll physics with smooth anchor links
   // ==========================================================================
   function initLiquidSmoothScroll() {
-    const isTouch = window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (typeof ScrollTrigger !== "undefined") {
@@ -517,7 +535,37 @@ document.addEventListener("DOMContentLoaded", () => {
     document.documentElement.style.scrollBehavior = "auto";
     document.body.style.scrollBehavior = "auto";
 
-    // Smooth anchor navigation (desktop & mobile)
+    let activeGlide = null;
+
+    function smoothGlideTo(destY) {
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const target = Math.max(0, Math.min(maxScroll, destY));
+
+      if (prefersReducedMotion || typeof gsap === "undefined") {
+        window.scrollTo({ top: target, behavior: "auto" });
+        return;
+      }
+
+      if (activeGlide) activeGlide.kill();
+      window.__navGlideActive = true;
+      const state = { y: window.scrollY || window.pageYOffset };
+      activeGlide = gsap.to(state, {
+        y: target,
+        duration: 0.68,
+        ease: "power3.out",
+        onUpdate: () => {
+          window.scrollTo(0, state.y);
+          if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
+        },
+        onComplete: () => {
+          window.scrollTo(0, target);
+          window.__navGlideActive = false;
+          activeGlide = null;
+          if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
+        }
+      });
+    }
+
     document.addEventListener("click", (e) => {
       const link = e.target.closest('a[href^="#"]');
       if (!link) return;
@@ -543,134 +591,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     });
-
-    let currentY = window.scrollY || window.pageYOffset;
-    let targetY = currentY;
-    let isGliding = false;
-    let isRunning = false;
-    let ease = 0.088;
-    let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-
-    const updateMax = () => {
-      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    };
-
-    window.addEventListener("resize", updateMax, { passive: true });
-
-    function smoothGlideTo(destY) {
-      updateMax();
-      destY = Math.max(0, Math.min(maxScroll, destY));
-      isGliding = true;
-      targetY = destY;
-
-      if (typeof gsap !== "undefined") {
-        const dummy = { y: window.scrollY || window.pageYOffset };
-        gsap.to(dummy, {
-          y: destY,
-          duration: 1.1,
-          ease: "power3.inOut",
-          onUpdate: () => {
-            currentY = dummy.y;
-            targetY = dummy.y;
-            window.scrollTo(0, currentY);
-            if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
-          },
-          onComplete: () => {
-            isGliding = false;
-            currentY = destY;
-            targetY = destY;
-            window.scrollTo(0, destY);
-            if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
-          }
-        });
-      } else {
-        window.scrollTo({ top: destY, behavior: "smooth" });
-        isGliding = false;
-      }
-    }
-
-    // On touch screens or reduced motion, preserve native 120Hz touch physics completely
-    if (isTouch || prefersReducedMotion) {
-      return;
-    }
-
-    const onWheel = (e) => {
-      // Do not hijack scroll inside overflowed elements (e.g. pre, code, modals)
-      let el = e.target;
-      while (el && el !== document.body && el !== document.documentElement) {
-        if (el.scrollHeight > el.clientHeight) {
-          const overflowY = window.getComputedStyle(el).overflowY;
-          if (overflowY === "auto" || overflowY === "scroll") return;
-        }
-        el = el.parentElement;
-      }
-
-      e.preventDefault();
-      updateMax();
-
-      let deltaY = e.deltaY;
-      if (e.deltaMode === 1) deltaY *= 36;
-      else if (e.deltaMode === 2) deltaY *= window.innerHeight;
-
-      // Detect precision trackpads vs mouse wheel notches
-      const isTrackpad = Math.abs(deltaY) < 38 && Math.abs(deltaY) % 1 !== 0;
-
-      if (isTrackpad) {
-        // Direct 1:1 responsive feel for trackpad gestures
-        targetY = Math.max(0, Math.min(maxScroll, targetY + deltaY * 1.05));
-        ease = 0.22;
-      } else {
-        // Silky fluid acceleration & deceleration for mouse wheels
-        targetY = Math.max(0, Math.min(maxScroll, targetY + deltaY * 0.92));
-        ease = 0.088;
-      }
-
-      if (!isRunning && !isGliding) {
-        isRunning = true;
-        requestAnimationFrame(smoothScrollTick);
-      }
-    };
-
-    window.addEventListener("wheel", onWheel, { passive: false });
-
-    // Sync target with native scroll events (scrollbar drag, page keys)
-    window.addEventListener("scroll", () => {
-      if (!isRunning && !isGliding) {
-        currentY = window.scrollY || window.pageYOffset;
-        targetY = currentY;
-      }
-    }, { passive: true });
-
-    function smoothScrollTick() {
-      if (isGliding) {
-        isRunning = false;
-        return;
-      }
-
-      const diff = targetY - currentY;
-
-      if (Math.abs(diff) > 0.4) {
-        currentY += diff * ease;
-        window.scrollTo(0, currentY);
-        if (typeof ScrollTrigger !== "undefined") {
-          ScrollTrigger.update();
-        }
-        requestAnimationFrame(smoothScrollTick);
-      } else {
-        currentY = targetY;
-        window.scrollTo(0, targetY);
-        if (typeof ScrollTrigger !== "undefined") {
-          ScrollTrigger.update();
-        }
-        isRunning = false;
-      }
-    }
   }
 
   initLiquidSmoothScroll();
 
 
-    // 2. Mobile Menu Toggle
+  // 2. Mobile Menu Toggle
 
   const menuButton = document.querySelector(".menu-toggle");
 
@@ -833,91 +759,77 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
       if (!skipIntro) {
-        const heroTl = gsap.timeline({ defaults: { ease: "power2.out" } });
-        if (siteHeader) heroTl.fromTo(siteHeader, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.7 }, 0);
-        if (eyebrow) heroTl.fromTo(eyebrow, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.6 }, 0.12);
-        if (title) heroTl.fromTo(title, { opacity: 0, y: 35, scale: 0.98 }, { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: "power3.out" }, 0.22);
-        if (copy) heroTl.fromTo(copy, { opacity: 0, x: -30 * xMult, y: 15 }, { opacity: 1, x: 0, y: 0, duration: 0.8 }, 0.35);
-        if (aside) heroTl.fromTo(aside, { opacity: 0, x: 30 * xMult, y: 15 }, { opacity: 1, x: 0, y: 0, duration: 0.8 }, 0.42);
-        if (textLink) heroTl.fromTo(textLink, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.4)" }, 0.52);
-        if (heroArt) heroTl.fromTo(heroArt, { opacity: 0, scale: 0.86, rotation: -8 }, { opacity: 1, scale: 1, rotation: 0, duration: 1.1, ease: "power2.out" }, 0.3);
+        const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        if (siteHeader) heroTl.fromTo(siteHeader, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.65 }, 0);
+        if (eyebrow) heroTl.fromTo(eyebrow, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.55 }, 0.1);
+        if (title) heroTl.fromTo(title, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.85 }, 0.18);
+        if (copy) heroTl.fromTo(copy, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7 }, 0.34);
+        if (aside) heroTl.fromTo(aside, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7 }, 0.42);
+        if (textLink) heroTl.fromTo(textLink, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.55 }, 0.5);
+        if (heroArt) heroTl.fromTo(heroArt, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 1.0, ease: "power2.out" }, 0.25);
       } else {
         // Revealed by Swarm Reconstruction: establish final interactive states
         if (siteHeader) gsap.set(siteHeader, { opacity: 1, y: 0 });
         if (eyebrow) gsap.set(eyebrow, { opacity: 1, y: 0 });
-        if (title) gsap.set(title, { opacity: 1, y: 0, scale: 1 });
+        if (title) gsap.set(title, { opacity: 1, y: 0 });
         if (copy) gsap.set(copy, { opacity: 1, x: 0, y: 0 });
         if (aside) gsap.set(aside, { opacity: 1, x: 0, y: 0 });
-        if (textLink) gsap.set(textLink, { opacity: 1, scale: 1 });
+        if (textLink) gsap.set(textLink, { opacity: 1, y: 0, scale: 1 });
         if (heroArt) gsap.set(heroArt, { opacity: 1, scale: 1, rotation: 0 });
       }
 
-
-
-      // Reversible Hero Exit / Re-entry when scrolling
-
-      gsap.fromTo(".hero-title, .hero-bottom",
-
-        { y: 0, opacity: 1 },
-
-        {
-
-          y: -40,
-
-          opacity: 0.2,
-
-          ease: "power1.out",
-
-          scrollTrigger: {
-
-            trigger: hero,
-
-            start: "top top",
-
-            end: "bottom 20%",
-
-            scrub: 0.6,
-
+      // Differential scroll-away parallax (foreground rises faster than portrait/background)
+      const heroTitleEl = hero.querySelector(".hero-title");
+      const heroBottomEl = hero.querySelector(".hero-bottom");
+      if (heroTitleEl) {
+        gsap.fromTo(heroTitleEl,
+          { y: 0, opacity: 1 },
+          {
+            y: -52,
+            opacity: 0.25,
+            ease: "none",
+            scrollTrigger: {
+              trigger: hero,
+              start: "top top",
+              end: "bottom 20%",
+              scrub: 0.6,
+            }
           }
-
-        }
-
-      );
-
-
+        );
+      }
+      if (heroBottomEl) {
+        gsap.fromTo(heroBottomEl,
+          { y: 0, opacity: 1 },
+          {
+            y: -30,
+            opacity: 0.3,
+            ease: "none",
+            scrollTrigger: {
+              trigger: hero,
+              start: "top top",
+              end: "bottom 20%",
+              scrub: 0.6,
+            }
+          }
+        );
+      }
 
       if (heroArt) {
-
         gsap.fromTo(heroArt,
-
           { y: 0, opacity: 1, scale: 1 },
-
           {
-
-            y: -60,
-
-            scale: 0.9,
-
-            opacity: 0.2,
-
-            ease: "power1.out",
-
+            y: -18,
+            scale: 0.94,
+            opacity: 0.35,
+            ease: "none",
             scrollTrigger: {
-
               trigger: hero,
-
               start: "top top",
-
               end: "bottom 20%",
-
               scrub: 0.6,
-
             }
-
           }
-
         );
-
       }
 
     }
@@ -990,7 +902,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 4. Section Heading Glides (Two-Way Reversible: reveals on scroll down & re-enters on scroll up)
 
-    document.querySelectorAll("section:not(.hero)").forEach((sec) => {
+    document.querySelectorAll("section:not(.hero):not(#about)").forEach((sec) => {
 
       const kicker = sec.querySelector(".section-kicker");
 
@@ -1032,33 +944,308 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-    // 5. 3D Curved Logo Marquee Stage Entrance & Liquid Parallax Depth
-
+    // 5. 3D Curved Logo Marquee: Continuous Motion + Subtle Cutout Parallax
     const marqueeViewport = document.querySelector(".curved-marquee-viewport");
 
     if (marqueeViewport) {
-
       gsap.fromTo(marqueeViewport,
+        { scale: 0.98, opacity: 0.75 },
+        {
+          scale: 1,
+          opacity: 1,
+          duration: 0.75,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "#perspective-experience",
+            start: "top 86%",
+            end: "bottom 15%",
+            toggleActions: "play none none reverse",
+          }
+        }
+      );
 
-        { scale: 0.96, opacity: 0.5 },
+      // Subtle liquid parallax depth on central portrait cutout
+      const stageCutout = marqueeViewport.querySelector(".stage-cutout");
+      if (stageCutout) {
+        gsap.to(stageCutout, {
+          y: -28,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#perspective-experience",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.8,
+          }
+        });
+      }
+    }
+
+    // 6. What I Do / Technical Foundations (Sequential Staggered Card Reveal)
+    const serviceCards = document.querySelectorAll(".services .service-card, #what-i-do .service-card");
+
+    if (serviceCards.length > 0) {
+      gsap.fromTo(serviceCards,
+        { y: 26, scale: 0.96, opacity: 0 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.7,
+          stagger: 0.09,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: ".service-grid",
+            start: "top 85%",
+            end: "bottom 15%",
+            toggleActions: "play none none reverse",
+          }
+        }
+      );
+    }
+
+
+
+    // 7. Selected Work — React Bits <CardSwap /> 3D Stack + Click-to-Expand Front Card (#work on homepage)
+
+    const workSectionEl = document.querySelector("#work");
+    const projectListEl = workSectionEl ? workSectionEl.querySelector(".project-list") : null;
+    const projectCards = document.querySelectorAll(".project-list .project-card");
+
+    if (projectListEl && projectCards.length > 0 && workSectionEl && typeof window.CardSwap !== "undefined") {
+      const items = Array.from(projectCards).map((card) => {
+        const titleEl = card.querySelector(".project-card-title");
+        const titleText = titleEl
+          ? Array.from(titleEl.childNodes)
+              .filter((n) => n.nodeType === 3)
+              .map((n) => n.textContent)
+              .join("")
+              .trim() || titleEl.textContent.replace("↗", "").trim()
+          : "";
+        const imgEl = card.querySelector(".project-preview-img");
+        const badgeEl = card.querySelector(".project-status-badge");
+        const descEl = card.querySelector(".project-one-liner");
+        const pillsEl = card.querySelector(".project-tech-pills");
+        return {
+          title: titleText,
+          image: imgEl ? imgEl.getAttribute("src") : "",
+          alt: imgEl ? imgEl.getAttribute("alt") : titleText,
+          href: card.getAttribute("href") || "#",
+          badgeHtml: badgeEl ? badgeEl.outerHTML : "",
+          description: descEl ? descEl.textContent.trim() : "",
+          pillsHtml: pillsEl ? pillsEl.innerHTML : ""
+        };
+      });
+
+      projectListEl.classList.remove("project-list", "is-deck");
+      projectListEl.classList.add("work-swap-shell");
+      projectListEl.innerHTML = `
+        <div class="work-swap-meta">
+          <div class="work-swap-counter-row">
+            <span class="work-swap-counter">01 / ${String(items.length).padStart(2, "0")}</span>
+            <span class="work-swap-badge-slot"></span>
+          </div>
+          <h3 class="work-swap-title"></h3>
+          <p class="work-swap-desc"></p>
+          <div class="work-swap-pills project-tech-pills"></div>
+          <div class="work-swap-actions">
+            <a class="work-swap-case-link" href="#">Open Case Study <span>↗</span></a>
+            <div class="work-swap-nav">
+              <button type="button" class="work-swap-btn work-swap-prev" aria-label="Previous project">←</button>
+              <button type="button" class="work-swap-btn work-swap-next" aria-label="Next project">→</button>
+            </div>
+          </div>
+          <span class="work-swap-hint">Click front card to expand · Click stacked cards or drag to swap</span>
+        </div>
+        <div class="work-swap-stage-wrap"></div>
+      `;
+
+      const counterEl = projectListEl.querySelector(".work-swap-counter");
+      const badgeSlotEl = projectListEl.querySelector(".work-swap-badge-slot");
+      const metaTitleEl = projectListEl.querySelector(".work-swap-title");
+      const metaDescEl = projectListEl.querySelector(".work-swap-desc");
+      const metaPillsEl = projectListEl.querySelector(".work-swap-pills");
+      const caseLinkEl = projectListEl.querySelector(".work-swap-case-link");
+      const prevBtn = projectListEl.querySelector(".work-swap-prev");
+      const nextBtn = projectListEl.querySelector(".work-swap-next");
+      const stageWrap = projectListEl.querySelector(".work-swap-stage-wrap");
+
+      function syncMeta(index) {
+        const item = items[index];
+        if (!item) return;
+        counterEl.textContent = `${String(index + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`;
+        badgeSlotEl.innerHTML = item.badgeHtml;
+        metaTitleEl.textContent = item.title;
+        metaDescEl.textContent = item.description;
+        metaPillsEl.innerHTML = item.pillsHtml;
+        caseLinkEl.setAttribute("href", item.href);
+      }
+
+      // Expanded overlay for clicking the front (first) card
+      let expandBackdrop = document.querySelector(".card-swap-expand-backdrop");
+      if (!expandBackdrop) {
+        expandBackdrop = document.createElement("div");
+        expandBackdrop.className = "card-swap-expand-backdrop";
+        expandBackdrop.setAttribute("role", "dialog");
+        expandBackdrop.setAttribute("aria-modal", "true");
+        expandBackdrop.setAttribute("aria-label", "Expanded Project Preview");
+        expandBackdrop.innerHTML = `
+          <div class="card-swap-expanded-card">
+            <div class="card-swap-expanded-media"><img src="" alt="" /></div>
+            <div class="card-swap-expanded-body">
+              <div>
+                <div class="card-swap-expanded-top">
+                  <span class="card-swap-expanded-badge"></span>
+                  <button type="button" class="card-swap-close-btn" aria-label="Collapse expanded card">×</button>
+                </div>
+                <h3 class="card-swap-expanded-title"></h3>
+                <p class="card-swap-expanded-desc"></p>
+              </div>
+              <div>
+                <div class="card-swap-expanded-pills project-tech-pills"></div>
+                <div class="card-swap-expanded-footer">
+                  <a class="work-swap-case-link card-swap-expanded-link" href="#">View Full Case Study <span>↗</span></a>
+                  <button type="button" class="work-swap-btn card-swap-collapse-text" style="width:auto;padding:0 14px;border-radius:999px;font-size:12px;">Collapse</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(expandBackdrop);
+      }
+
+      const expImg = expandBackdrop.querySelector(".card-swap-expanded-media img");
+      const expBadge = expandBackdrop.querySelector(".card-swap-expanded-badge");
+      const expTitle = expandBackdrop.querySelector(".card-swap-expanded-title");
+      const expDesc = expandBackdrop.querySelector(".card-swap-expanded-desc");
+      const expPills = expandBackdrop.querySelector(".card-swap-expanded-pills");
+      const expLink = expandBackdrop.querySelector(".card-swap-expanded-link");
+      const expCloseBtn = expandBackdrop.querySelector(".card-swap-close-btn");
+      const expCollapseBtn = expandBackdrop.querySelector(".card-swap-collapse-text");
+
+      let swapApi = null;
+
+      function openExpanded(index) {
+        const item = items[index];
+        if (!item) return;
+        expImg.src = item.image;
+        expImg.alt = item.alt;
+        expBadge.innerHTML = item.badgeHtml;
+        expTitle.textContent = item.title;
+        expDesc.textContent = item.description;
+        expPills.innerHTML = item.pillsHtml;
+        expLink.setAttribute("href", item.href);
+        expandBackdrop.classList.add("is-open");
+        swapApi?.setPaused(true);
+      }
+
+      function closeExpanded() {
+        expandBackdrop.classList.remove("is-open");
+        swapApi?.setPaused(false);
+      }
+
+      expCloseBtn.addEventListener("click", closeExpanded);
+      expCollapseBtn.addEventListener("click", closeExpanded);
+      expandBackdrop.addEventListener("click", (e) => {
+        if (e.target === expandBackdrop) closeExpanded();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && expandBackdrop.classList.contains("is-open")) {
+          closeExpanded();
+        }
+      });
+
+      swapApi = window.CardSwap.create(stageWrap, items, {
+        width: 480,
+        height: 340,
+        cardDistance: 0,
+        verticalDistance: 72,
+        depth: 100,
+        skewAmount: 0,
+        visibleCards: 4,
+        delay: 4200,
+        autoplay: true,
+        pauseOnHover: true,
+        draggable: true,
+        speed: 1.15,
+        bounce: 0.35,
+        parallax: 0.75,
+        hoverSpread: 0.17,
+        dim: 0.32,
+        cardRadius: 18,
+        intro: true,
+        onChange: syncMeta,
+        onFrontCardClick: openExpanded
+      });
+
+      prevBtn.addEventListener("click", () => swapApi?.prev());
+      nextBtn.addEventListener("click", () => swapApi?.next());
+
+      gsap.fromTo(projectListEl,
+        { y: 26, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.75,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: projectListEl,
+            start: "top 86%",
+            end: "bottom 15%",
+            toggleActions: "play none none reverse"
+          }
+        }
+      );
+    } else if (projectCards.length > 0) {
+      // Subpage (/pages/work.html) fallback entrance
+      projectCards.forEach((card, idx) => {
+        gsap.fromTo(
+          card,
+          { y: 28, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.7,
+            delay: idx * 0.06,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 88%",
+              once: true
+            }
+          }
+        );
+      });
+    }
+
+
+
+    // All-Work CTA button
+
+    const allWorkLink = document.querySelector(".all-work-link");
+
+    if (allWorkLink) {
+
+      gsap.fromTo(allWorkLink,
+
+        { opacity: 0, y: 25 },
 
         {
 
-          scale: 1,
-
           opacity: 1,
 
-          duration: 0.9,
+          y: 0,
+
+          duration: 0.6,
 
           ease: "power2.out",
 
           scrollTrigger: {
 
-            trigger: "#perspective-experience",
+            trigger: allWorkLink,
 
-            start: "top 85%",
+            start: "top 92%",
 
-            end: "bottom 15%",
+            end: "bottom 10%",
 
             toggleActions: "play none none reverse",
 
@@ -1068,421 +1255,117 @@ document.addEventListener("DOMContentLoaded", () => {
 
       );
 
-      // Subtle liquid parallax depth on central portrait cutout
-      const stageCutout = marqueeViewport.querySelector(".stage-cutout");
-      if (stageCutout) {
-        gsap.to(stageCutout, {
-          y: -30,
-          ease: "none",
-          scrollTrigger: {
-            trigger: "#perspective-experience",
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 1.0,
-          }
-        });
-      }
-
     }
 
 
 
-    // 6. What I Do / Services (4 Cards assembling from 4 directions, reversible)
-
-    const serviceCards = document.querySelectorAll(".services .service-card, #what-i-do .service-card");
-
-    if (serviceCards.length >= 4) {
-
-      const servicesTl = gsap.timeline({
-
-        scrollTrigger: {
-
-          trigger: ".service-grid",
-
-          start: "top 85%",
-
-          end: "bottom 15%",
-
-          toggleActions: "play none none reverse",
-
-        }
-
-      });
-
-
-
-      // Card 1: Left & Bottom
-
-      servicesTl.fromTo(serviceCards[0],
-
-        { x: -65 * xMult, y: 30, rotation: -2.2 * rotMult, scale: 0.92, opacity: 0 },
-
-        { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-        0
-
-      );
-
-
-
-      // Card 2: Top & Left
-
-      servicesTl.fromTo(serviceCards[1],
-
-        { x: -15 * xMult, y: -40, rotation: 1.4 * rotMult, scale: 0.93, opacity: 0 },
-
-        { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-        0.08
-
-      );
-
-
-
-      // Card 3: Bottom & Right
-
-      servicesTl.fromTo(serviceCards[2],
-
-        { x: 15 * xMult, y: 45, rotation: -1.4 * rotMult, scale: 0.93, opacity: 0 },
-
-        { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-        0.16
-
-      );
-
-
-
-      // Card 4: Right & Bottom
-
-      servicesTl.fromTo(serviceCards[3],
-
-        { x: 65 * xMult, y: 30, rotation: 2.2 * rotMult, scale: 0.92, opacity: 0 },
-
-        { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-        0.24
-
-      );
-
-    }
-
-
-
-    // 7. Selected Work / Bento Grid Assembly (Reversible)
-
-    const projectCards = document.querySelectorAll(".project-list .project-card");
-
-    if (projectCards.length > 0) {
-
-      // Cluster 1: Cards 1, 2, 3 (CAPX, PhishEye, JARVX)
-      const cluster1 = gsap.timeline({
-        scrollTrigger: {
-          trigger: ".project-list",
-          start: "top 85%",
-          once: true,
-        },
-        onComplete: () => {
-          gsap.set([projectCards[0], projectCards[1], projectCards[2]], { clearProps: "transform,opacity" });
-        }
-      });
-
-
-
-      if (projectCards[0]) {
-
-        cluster1.fromTo(projectCards[0],
-
-          { x: -75 * xMult, y: 40, rotation: -1.8 * rotMult, scale: 0.93, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.95, ease: "power2.out" },
-
-          0
-
-        );
-
-      }
-
-      if (projectCards[1]) {
-
-        cluster1.fromTo(projectCards[1],
-
-          { x: 70 * xMult, y: -35, rotation: 1.8 * rotMult, scale: 0.93, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-          0.1
-
-        );
-
-      }
-
-      if (projectCards[2]) {
-
-        cluster1.fromTo(projectCards[2],
-
-          { x: 70 * xMult, y: 45, rotation: -1.4 * rotMult, scale: 0.93, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-          0.2
-
-        );
-
-      }
-
-
-
-      // Cluster 2: Cards 4, 5 (CodeBurner, StarkForge)
-
-      if (projectCards.length > 3) {
-
-        const cluster2 = gsap.timeline({
-          scrollTrigger: {
-            trigger: projectCards[3],
-            start: "top 85%",
-            once: true,
-          },
-          onComplete: () => {
-            gsap.set([projectCards[3], projectCards[4]].filter(Boolean), { clearProps: "transform,opacity" });
-          }
-        });
-
-
-
-        cluster2.fromTo(projectCards[3],
-
-          { x: -70 * xMult, y: 40, rotation: 1.5 * rotMult, scale: 0.93, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.95, ease: "power2.out" },
-
-          0
-
-        );
-
-        if (projectCards[4]) {
-
-          cluster2.fromTo(projectCards[4],
-
-            { x: 65 * xMult, y: -30, rotation: -1.5 * rotMult, scale: 0.93, opacity: 0 },
-
-            { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-            0.1
-
-          );
-
-        }
-
-      }
-
-
-
-      // All-Work CTA button
-
-      const allWorkLink = document.querySelector(".all-work-link");
-
-      if (allWorkLink) {
-
-        gsap.fromTo(allWorkLink,
-
-          { opacity: 0, y: 25 },
-
-          {
-
-            opacity: 1,
-
-            y: 0,
-
-            duration: 0.6,
-
-            ease: "power2.out",
-
-            scrollTrigger: {
-
-              trigger: allWorkLink,
-
-              start: "top 92%",
-
-              end: "bottom 10%",
-
-              toggleActions: "play none none reverse",
-
-            }
-
-          }
-
-        );
-
-      }
-
-    }
-
-
-
-    // 8. Stack & Tools Section (Left monolithic card + Right staggered groups, reversible)
-
+    // 8. Stack & Tools Section (Sequential Staggered Card Reveal, no pinning)
     const stackLayout = document.querySelector(".stack-layout");
 
     if (stackLayout) {
-
       const stackTl = gsap.timeline({
-
         scrollTrigger: {
-
           trigger: stackLayout,
-
           start: "top 85%",
-
           end: "bottom 15%",
-
           toggleActions: "play none none reverse",
-
         }
-
       });
-
-
 
       const stackFeature = stackLayout.querySelector(".stack-feature");
-
       if (stackFeature) {
-
         stackTl.fromTo(stackFeature,
-
-          { x: -70 * xMult, y: 35, rotation: -1.8 * rotMult, scale: 0.93, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.95, ease: "power2.out" },
-
+          { y: 28, scale: 0.96, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.75, ease: "power2.out" },
           0
-
         );
-
       }
-
-
 
       const stackGroups = stackLayout.querySelectorAll(".stack-group");
-
-      stackGroups.forEach((group, idx) => {
-
-        stackTl.fromTo(group,
-
-          { x: 55 * xMult, y: 20, rotation: 1 * rotMult, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, opacity: 1, duration: 0.65, ease: "power2.out" },
-
-          0.1 + idx * 0.08
-
+      if (stackGroups.length) {
+        stackTl.fromTo(stackGroups,
+          { y: 22, scale: 0.97, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.65, stagger: 0.08, ease: "power2.out" },
+          0.1
         );
-
-      });
-
-
-
-      const stackNote = stackLayout.querySelector(".stack-note");
-
-      if (stackNote) {
-
-        stackTl.fromTo(stackNote,
-
-          { y: 20, opacity: 0 },
-
-          { y: 0, opacity: 1, duration: 0.5, ease: "power1.out" },
-
-          0.5
-
-        );
-
       }
 
+      const stackNote = stackLayout.querySelector(".stack-note");
+      if (stackNote) {
+        stackTl.fromTo(stackNote,
+          { y: 16, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5, ease: "power1.out" },
+          0.38
+        );
+      }
     }
 
 
 
-    // 9. About Me Section (Statement left, copy & facts right, reversible)
+    // 9. About Me Section (Editorial Masked Heading + Staggered Copy & Depth Reveal)
+    const aboutSectionEl = document.getElementById("about");
+    if (aboutSectionEl) {
+      const aboutKicker = aboutSectionEl.querySelector(".section-kicker");
+      const aboutHeading = aboutSectionEl.querySelector(".section-heading-row h2");
+      const aboutIntro = aboutSectionEl.querySelector(".section-heading-row .section-intro");
+      if (aboutHeading || aboutIntro) {
+        const aboutHeadTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: aboutSectionEl,
+            start: "top 86%",
+            end: "bottom 15%",
+            toggleActions: "play none none reverse",
+          }
+        });
+        if (aboutKicker) aboutHeadTl.fromTo(aboutKicker, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 0);
+        if (aboutHeading) aboutHeadTl.fromTo(aboutHeading, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.05);
+        if (aboutIntro) aboutHeadTl.fromTo(aboutIntro, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.12);
+      }
+    }
 
     const aboutLayout = document.querySelector(".about-layout");
 
     if (aboutLayout) {
-
       const aboutTl = gsap.timeline({
-
         scrollTrigger: {
-
           trigger: aboutLayout,
-
-          start: "top 85%",
-
+          start: "top 84%",
           end: "bottom 15%",
-
           toggleActions: "play none none reverse",
-
         }
-
       });
-
-
 
       const statement = aboutLayout.querySelector(".about-statement");
-
       if (statement) {
-
         aboutTl.fromTo(statement,
-
-          { x: -65 * xMult, y: 30, rotation: -1.5 * rotMult, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.95, ease: "power2.out" },
-
+          { y: 24, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.85, ease: "power3.out" },
           0
-
         );
-
       }
-
-
 
       const leadCopy = aboutLayout.querySelectorAll(".about-lead, .about-rotaract, .about-copy p");
-
       if (leadCopy.length) {
-
         aboutTl.fromTo(leadCopy,
-
-          { x: 55 * xMult, y: 18, opacity: 0 },
-
-          { x: 0, y: 0, opacity: 1, duration: 0.75, stagger: 0.08, ease: "power2.out" },
-
-          0.1
-
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, ease: "power2.out" },
+          0.12
         );
-
       }
 
-
-
       const facts = aboutLayout.querySelectorAll(".about-facts > div");
-
-      facts.forEach((fact, idx) => {
-
-        const xDir = idx % 2 === 0 ? -25 * xMult : 25 * xMult;
-
-        aboutTl.fromTo(fact,
-
-          { x: xDir, y: 30, scale: 0.94, opacity: 0 },
-
-          { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.65, ease: "power2.out" },
-
-          0.25 + idx * 0.08
-
+      if (facts.length) {
+        aboutTl.fromTo(facts,
+          { y: 22, scale: 0.96, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.6, stagger: 0.08, ease: "power2.out" },
+          0.24
         );
-
-      });
-
+      }
     }
 
 
 
-// 9.1 Academic Pathway & Curriculum Grid (Two-way reversible assembly)
+    // 9.1 Academic Pathway & Curriculum Grid (Two-way reversible assembly)
     const academicWrap = document.querySelector(".about-academic-wrap");
     if (academicWrap) {
       const acadTl = gsap.timeline({
@@ -1493,15 +1376,6 @@ document.addEventListener("DOMContentLoaded", () => {
           toggleActions: "play none none reverse",
         }
       });
-
-      const acadHeading = academicWrap.querySelector(".academic-subhead-row");
-      if (acadHeading) {
-        acadTl.fromTo(acadHeading,
-          { y: 25, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.7, ease: "power2.out" },
-          0
-        );
-      }
 
       const degreeCard = academicWrap.querySelector(".degree-hero-card");
       if (degreeCard) {
@@ -1523,304 +1397,137 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // 10. Process Section (4 steps assembling from 4 directions, reversible)
-
+    // 10. Process Section (Sequential steps)
     const processGrid = document.querySelector(".process-grid");
 
     if (processGrid) {
-
       const processSteps = processGrid.querySelectorAll(".process-step");
-
-      if (processSteps.length >= 4) {
-
-        const processTl = gsap.timeline({
-
-          scrollTrigger: {
-
-            trigger: processGrid,
-
-            start: "top 85%",
-
-            end: "bottom 15%",
-
-            toggleActions: "play none none reverse",
-
+      if (processSteps.length > 0) {
+        gsap.fromTo(processSteps,
+          { y: 24, scale: 0.97, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: processGrid,
+              start: "top 85%",
+              end: "bottom 15%",
+              toggleActions: "play none none reverse",
+            }
           }
-
-        });
-
-
-
-        // Step 1: Left
-
-        processTl.fromTo(processSteps[0],
-
-          { x: -60 * xMult, y: 25, rotation: -1.8 * rotMult, scale: 0.93, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-          0
-
         );
-
-
-
-        // Step 2: Top
-
-        processTl.fromTo(processSteps[1],
-
-          { x: -12 * xMult, y: -35, rotation: 1 * rotMult, scale: 0.94, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-          0.08
-
-        );
-
-
-
-        // Step 3: Bottom
-
-        processTl.fromTo(processSteps[2],
-
-          { x: 12 * xMult, y: 40, rotation: -1 * rotMult, scale: 0.94, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-          0.16
-
-        );
-
-
-
-        // Step 4: Right
-
-        processTl.fromTo(processSteps[3],
-
-          { x: 60 * xMult, y: 25, rotation: 1.8 * rotMult, scale: 0.93, opacity: 0 },
-
-          { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power2.out" },
-
-          0.24
-
-        );
-
       }
-
     }
 
-
-
-    // Credentials row in Process section (Reversible)
-
+    // Credentials / Certificates row (Clean staggered reveal, no pinning)
     const credentialsRow = document.querySelector(".credentials-row");
-
     if (credentialsRow) {
-
       const boxes = credentialsRow.querySelectorAll(".credential-box");
-
       if (boxes.length > 0) {
-
-        const credTl = gsap.timeline({
-
-          scrollTrigger: {
-
-            trigger: credentialsRow,
-
-            start: "top 88%",
-
-            end: "bottom 15%",
-
-            toggleActions: "play none none reverse",
-
+        gsap.fromTo(boxes,
+          { y: 22, scale: 0.97, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: credentialsRow,
+              start: "top 88%",
+              end: "bottom 15%",
+              toggleActions: "play none none reverse",
+            }
           }
-
-        });
-
-
-
-        boxes.forEach((box, bIdx) => {
-
-          const xDir = (bIdx % 2 === 0 ? -30 : 30) * xMult;
-
-          credTl.fromTo(box,
-
-            { x: xDir, y: 25, scale: 0.96, opacity: 0 },
-
-            { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "power2.out" },
-
-            bIdx * 0.08
-
-          );
-
-        });
-
+        );
       }
-
     }
 
-
-
-    // 11. FAQ Section (Left title + Right staggered accordion questions, reversible)
-
+    // 11. FAQ Section (Anchored heading + staggered accordion items)
     const faqLayout = document.querySelector(".faq-layout");
-
     if (faqLayout) {
-
       const faqTl = gsap.timeline({
-
         scrollTrigger: {
-
           trigger: faqLayout,
-
           start: "top 85%",
-
           end: "bottom 15%",
-
           toggleActions: "play none none reverse",
-
         }
-
       });
-
-
 
       const faqHeading = faqLayout.children[0];
-
       if (faqHeading) {
-
         faqTl.fromTo(faqHeading,
-
-          { x: -45 * xMult, y: 20, opacity: 0 },
-
-          { x: 0, y: 0, opacity: 1, duration: 0.8, ease: "power2.out" },
-
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.65, ease: "power2.out" },
           0
-
         );
-
       }
-
-
 
       const faqItems = faqLayout.querySelectorAll(".faq-list details");
-
-      faqItems.forEach((item, idx) => {
-
-        faqTl.fromTo(item,
-
-          { x: 50 * xMult, y: 18, opacity: 0 },
-
-          { x: 0, y: 0, opacity: 1, duration: 0.65, ease: "power2.out" },
-
-          0.1 + idx * 0.08
-
+      if (faqItems.length > 0) {
+        faqTl.fromTo(faqItems,
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.55, stagger: 0.07, ease: "power2.out" },
+          0.1
         );
-
-      });
-
+      }
     }
 
-
-
-    // 12. Contact Section (Main block + Bottom footer details, reversible)
-
+    // 12. Contact Section (Cinematic Entrance, no pinning)
     const contactSection = document.querySelector(".contact-section");
-
     if (contactSection) {
-
       const contactTl = gsap.timeline({
-
         scrollTrigger: {
-
           trigger: contactSection,
-
-          start: "top 85%",
-
+          start: "top 84%",
           end: "bottom 15%",
-
           toggleActions: "play none none reverse",
-
         }
-
       });
-
-
 
       const contactMain = contactSection.querySelector(".contact-main");
-
       if (contactMain) {
-
         contactTl.fromTo(contactMain,
-
-          { y: 40, scale: 0.96, opacity: 0 },
-
-          { y: 0, scale: 1, opacity: 1, duration: 0.9, ease: "power2.out" },
-
+          { y: 28, scale: 0.97, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.8, ease: "power2.out" },
           0
-
         );
-
       }
-
-
 
       const contactBottom = contactSection.querySelector(".contact-bottom");
-
       if (contactBottom) {
-
         contactTl.fromTo(contactBottom,
-
-          { y: 30, opacity: 0 },
-
-          { y: 0, opacity: 1, duration: 0.8, ease: "power2.out" },
-
-          0.2
-
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.7, ease: "power2.out" },
+          0.18
         );
-
       }
-
     }
 
-
-
-    // 13. Site Footer Scroll Scrub
-
+    // 13. Site Footer (Natural upward reveal)
     const siteFooter = document.querySelector(".site-footer");
-
     if (siteFooter) {
-
       gsap.fromTo(siteFooter,
-
         { opacity: 0, y: 20 },
-
         {
-
           opacity: 1,
-
           y: 0,
-
           duration: 0.6,
-
-          ease: "power1.out",
-
+          ease: "power2.out",
           scrollTrigger: {
-
             trigger: siteFooter,
-
-            start: "top 96%",
-
+            start: "top 95%",
             end: "bottom bottom",
-
             toggleActions: "play none none reverse",
-
           }
-
         }
-
       );
-
     }
 
 
@@ -1897,98 +1604,101 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-  // Kick off Preloader and connect to Hero Swarm / Scroll Assembly
+  // Kick off Scroll Assembly immediately and connect Preloader / Hero Swarm
+  const prefersReducedInit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hasHeroSwarm = Boolean(window.HeroSwarm && !prefersReducedInit && document.querySelector(".hero"));
+  initScrollAssembly(hasHeroSwarm);
 
   initPreloader(() => {
-
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (window.HeroSwarm && !prefersReduced) {
+    if (hasHeroSwarm) {
       window.HeroSwarm.start({
         onComplete: () => {
-          initScrollAssembly(true);
-          // DotGrid — hero background (starts after swarm finishes)
-          if (typeof DotGridBG !== 'undefined') {
-            DotGridBG.init('.hero', {
-              dotSize:          3,
-              gap:              22,
-              baseColor:        '#ccc9bd',
-              activeColor:      '#F26A21',
-              proximity:        120,
-              strength:         0.8,
-              bounce:           0.55,
-              tension:          0.35,
-              returnDuration:   0.9,
-              shockRadius:      280,
-              shockStrength:    4,
-              swell:            0.7,
-              stretch:          0.4,
-              glow:             0.6,
-              shape:            'circle',
-              fade:             0.65,
-              opacity:          0.55,
-              intro:            true,
-              mouseInteraction: true,
-              clickShock:       true
-            });
-          }
+          if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
         }
       });
-    } else {
-      initScrollAssembly(false);
-      // DotGrid — hero background (no swarm path)
-      if (typeof DotGridBG !== 'undefined') {
-        DotGridBG.init('.hero', {
-          dotSize:          3,
-          gap:              22,
-          baseColor:        '#ccc9bd',
-          activeColor:      '#F26A21',
-          proximity:        120,
-          strength:         0.8,
-          bounce:           0.55,
-          tension:          0.35,
-          returnDuration:   0.9,
-          shockRadius:      280,
-          shockStrength:    4,
-          swell:            0.7,
-          stretch:          0.4,
-          glow:             0.6,
-          shape:            'circle',
-          fade:             0.65,
-          opacity:          0.55,
-          intro:            false,
-          mouseInteraction: true,
-          clickShock:       true
-        });
-      }
     }
-
   });
 
 
 
-  // 3b. Threads WebGL background — contact section
-  if (typeof ThreadsBG !== 'undefined') {
-    ThreadsBG.init('#contact', {
-      color: '#E8E5DC',
-      accentColor: '#F26A21',
-      lineCount: 90,
-      thickness: 0.6,
-      softness: 1.3,
-      amplitude: 1.7,
-      distance: 0.4,
-      waves: 1.05,
-      speed: 0.4,
-      split: 0.04,
-      fray: 0.5,
-      angle: -13,
-      taper: 0.85,
-      brightness: 1.4,
-      parting: 0.5,
-      fade: 0,
-      opacity: 0.85,
-      seed: 1,
-      enableMouseInteraction: true
+  // 3b. Lightfall WebGL2 background is mounted via assets/js/lightfall.js
+
+  // 3b-2. Hero TechText ("i build\ndigital things")
+  const heroTechEl = document.getElementById('hero-tech-text');
+  if (heroTechEl && typeof window.TechText !== 'undefined') {
+    window.__heroTechText = window.TechText.create(heroTechEl, {
+      text: 'i build\ndigital things',
+      fontWeight: 800,
+      fontSize: 190,
+      highlightWord: 'digital',
+      highlightFill: '#111111',
+      highlightStroke: '#F26A21',
+      reveal: 'letter',
+      dashLength: 4,
+      dashGap: 2,
+      specks: 15,
+      clickKick: true,
+      guides: true,
+      color: '#F5F5F5',
+      accentColor: '#F26A21'
+    });
+  }
+
+  // 3c. FadeContent (React Bits port) — declarative & subpage content animations
+  if (typeof FadeContent !== 'undefined') {
+    FadeContent.autoInit();
+
+    FadeContent.init('.subpage-hero', {
+      effect: 'focus',
+      duration: 0.9,
+      ease: 'power2.out',
+      stagger: 0.08,
+      trigger: 'mount'
+    });
+
+    FadeContent.init('.detail-meta-grid', {
+      effect: 'fade',
+      blur: 6,
+      duration: 0.85,
+      ease: 'power2.out',
+      stagger: 0.06,
+      threshold: 0.1
+    });
+
+    FadeContent.init('.detail-section-block', {
+      effect: 'fade',
+      blur: 6,
+      duration: 0.9,
+      ease: 'power2.out',
+      threshold: 0.12
+    });
+
+    FadeContent.init('.detail-feature-grid, .detail-stack-grid', {
+      effect: 'focus',
+      duration: 0.8,
+      ease: 'power2.out',
+      stagger: 0.07,
+      threshold: 0.1
+    });
+
+    FadeContent.init('.credentials-header, .academic-subhead-row', {
+      effect: 'fade',
+      blur: 6,
+      duration: 0.85,
+      ease: 'power2.out',
+      threshold: 0.15
+    });
+  }
+
+  // 3d. Tactile Glass Specular Sheen
+  if (!window.matchMedia('(hover: none)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const glassTargets = document.querySelectorAll('.stack-feature, .degree-hero-card, .curriculum-card, .credential-box, .project-card');
+    glassTargets.forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+      }, { passive: true });
     });
   }
 
@@ -2044,7 +1754,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-    // Scroll spy for in-page anchors if on home or anchor links exist
+  // Scroll spy for in-page anchors if on home or anchor links exist
   if (!pageMatched) {
     const anchorLinks = Array.from(navLinks).filter((l) => (l.getAttribute("href") || "").startsWith("#"));
     const navSections = anchorLinks.map((link) => {
@@ -2073,8 +1783,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
       let navTicking = false;
       const updateActiveNavLink = () => {
+        if (window.__navGlideActive) return;
         if (!navTicking) {
           requestAnimationFrame(() => {
+            if (window.__navGlideActive) {
+              navTicking = false;
+              return;
+            }
             const scrollPosition = window.scrollY + 250;
             let currentId = "";
             for (let i = 0; i < sectionData.length; i++) {
@@ -2085,9 +1800,15 @@ document.addEventListener("DOMContentLoaded", () => {
               }
             }
 
-            anchorLinks.forEach((link) => {
-              link.classList.toggle("active", link.getAttribute("href") === `#${currentId}`);
+            let activeIdx = -1;
+            anchorLinks.forEach((link, idx) => {
+              const isMatch = link.getAttribute("href") === `#${currentId}`;
+              link.classList.toggle("active", isMatch);
+              if (isMatch) activeIdx = idx;
             });
+            if (activeIdx >= 0 && window.__gooeyNav) {
+              window.__gooeyNav.setActive(activeIdx);
+            }
             navTicking = false;
           });
           navTicking = true;
@@ -2450,6 +2171,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
   applyGrayWordHover();
+
+  if (typeof window.VariableProximity !== "undefined") {
+    const CARD_ANCESTOR = ".service-card, .stack-feature, .stack-group, .degree-hero-card, .curriculum-card, .process-step, .credential-box, .work-swap-meta, .card-swap-slot, .card-swap-expanded-card, .faq-list details, #main-nav, #hero-tech-text";
+    const vpTargets = Array.from(document.querySelectorAll(
+      ".hero-copy, .hero-aside p, .section-kicker, .section-heading-row h2, .section-heading-row .section-intro, .about-statement h2, .about-lead, .about-rotaract, .about-copy p, .academic-subhead-row h3, .academic-lead p, .credentials-header h3, .credentials-header p, .faq-layout > div:first-child h2, .faq-layout > div:first-child p, .contact-overline, .contact-main h2, .contact-bottom p"
+    )).filter((el) => !el.closest(CARD_ANCESTOR));
+
+    window.VariableProximity.init(vpTargets, {
+      fromFontVariationSettings: "'wght' 400, 'opsz' 9",
+      toFontVariationSettings: "'wght' 850, 'opsz' 40",
+      radius: 150,
+      falloff: "gaussian",
+      smoothing: 0.2,
+      scale: 1.18,
+      lift: 0.16
+    });
+  }
 
 });
 

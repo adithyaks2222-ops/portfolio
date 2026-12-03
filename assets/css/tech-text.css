@@ -1,0 +1,49 @@
+/* ==========================================================================
+   TECH TEXT — Vanilla JS + CSS port of React Bits <TechText />
+   Hero interactive vector/outline typography ("i build digital things")
+   ========================================================================== */
+
+.hero-title.hero-tech-title {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: clamp(210px, 28vw, 370px);
+  min-height: 180px;
+  flex-shrink: 0;
+  align-self: stretch;
+  margin: 0;
+}
+
+.tech-text {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tech-text-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sr-only-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 768px) {
+  .hero-title.hero-tech-title {
+    height: clamp(130px, 34vw, 210px);
+    min-height: 130px;
+  }
+}

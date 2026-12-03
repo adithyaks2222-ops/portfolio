@@ -8,11 +8,11 @@
    ========================================================================== */
 
 :root {
-  --marquee-bg: #F5F4EF;
-  --marquee-card-bg: #FFFFFF;
-  --marquee-card-border: #E6E3DC;
-  --marquee-ink: #171717;
-  --marquee-muted: #777777;
+  --marquee-bg: rgba(23, 23, 23, 0.25);
+  --marquee-card-bg: rgba(255, 255, 255, 0.045);
+  --marquee-card-border: rgba(255, 255, 255, 0.12);
+  --marquee-ink: #F5F5F5;
+  --marquee-muted: #858585;
   --marquee-accent: #F26A21;
 }
 
@@ -21,7 +21,7 @@
   padding-bottom: 140px;
   padding-left: 0 !important;
   padding-right: 0 !important;
-  background-color: var(--marquee-bg);
+  background-color: rgba(29, 29, 29, 0.34);
   color: var(--marquee-ink);
   position: relative;
   overflow: hidden;
@@ -68,12 +68,12 @@
 
 .marquee-fade-mask.mask-left {
   left: 0;
-  background: linear-gradient(to right, #F5F4EF 25%, rgba(245, 244, 239, 0.85) 60%, rgba(245, 244, 239, 0) 100%);
+  background: linear-gradient(to right, #111111 18%, rgba(17, 17, 17, 0.8) 60%, rgba(17, 17, 17, 0) 100%);
 }
 
 .marquee-fade-mask.mask-right {
   right: 0;
-  background: linear-gradient(to left, #F5F4EF 25%, rgba(245, 244, 239, 0.85) 60%, rgba(245, 244, 239, 0) 100%);
+  background: linear-gradient(to left, #111111 18%, rgba(17, 17, 17, 0.8) 60%, rgba(17, 17, 17, 0) 100%);
 }
 
 /* ==========================================================================
@@ -203,7 +203,8 @@
   height: 120px;
   border-radius: 14px;
   background: var(--marquee-card-bg);
-  /* Default White Box */
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--marquee-card-border);
   display: flex;
   flex-direction: column;
@@ -213,7 +214,7 @@
   padding: 14px 10px;
   transform-style: preserve-3d;
   will-change: transform;
-  box-shadow: 0 4px 14px rgba(23, 24, 22, 0.04);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
   transition: background-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.32s ease,
@@ -232,10 +233,18 @@
 .curved-marquee-section .tech-marquee-card:focus-visible,
 .curved-marquee-section .tech-marquee-card:active,
 .curved-marquee-section .tech-marquee-card.is-touched {
-  background-color: #242424;
+  background-color: rgba(255, 255, 255, 0.08);
   border-color: #F26A21;
   transform: translateY(-3px);
-  box-shadow: 0 0 20px rgba(242, 106, 33, 0.42), 0 8px 24px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 12px rgba(242, 106, 33, 0.22);
+}
+
+/* Ensure dark monochrome SVG logos remain crisp on dark charcoal cards */
+.tech-logo-img[src*="flask.svg"],
+.tech-logo-img[src*="github.svg"],
+.tech-icon-mini[src*="flask.svg"],
+.tech-icon-mini[src*="github.svg"] {
+  filter: brightness(0) invert(0.94);
 }
 
 .card-logo-wrap {
@@ -268,7 +277,7 @@
   /* Reverts to dark ink when box is white */
   letter-spacing: 0.02em;
   text-align: center;
-  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.32s ease;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
@@ -280,7 +289,6 @@
 .curved-marquee-section .tech-marquee-card:active .tech-card-name,
 .curved-marquee-section .tech-marquee-card.is-touched .tech-card-name {
   color: #F26A21;
-  text-shadow: 0 0 10px rgba(242, 106, 33, 0.65);
 }
 
 /* ==========================================================================
@@ -428,7 +436,7 @@
     border-radius: 11px;
     gap: 5px;
     padding: 7px 5px;
-    box-shadow: 0 2px 8px rgba(23, 24, 22, 0.05);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
   }
 
   .card-logo-wrap {
@@ -451,11 +459,11 @@
   }
 
   .marquee-fade-mask.mask-left {
-    background: linear-gradient(to right, #F5F4EF 25%, rgba(245, 244, 239, 0.8) 65%, rgba(245, 244, 239, 0) 100%);
+    background: linear-gradient(to right, #111111 18%, rgba(17, 17, 17, 0.78) 65%, rgba(17, 17, 17, 0) 100%);
   }
 
   .marquee-fade-mask.mask-right {
-    background: linear-gradient(to left, #F5F4EF 25%, rgba(245, 244, 239, 0.8) 65%, rgba(245, 244, 239, 0) 100%);
+    background: linear-gradient(to left, #111111 18%, rgba(17, 17, 17, 0.78) 65%, rgba(17, 17, 17, 0) 100%);
   }
 }
 

@@ -7,7 +7,7 @@
 /* Prevent accidental horizontal overflow during off-axis card entries */
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* When GSAP is active, disable CSS transitions on transform and opacity so they don't fight GSAP scrub */
@@ -53,10 +53,23 @@ html.gsap-active .section-heading-row .section-intro {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background-color: var(--color-background, #F5F4EF);
   transition: border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.service-card,
+.process-step {
+  background-color: transparent;
+}
+
+.credential-box,
+.curriculum-card {
+  background-color: var(--glass-bg, rgba(255, 255, 255, 0.045));
+}
+
+.project-card {
+  background-color: rgba(18, 18, 18, 0.68);
 }
 
 /* Symbiote Liquid Layer: Organic curved meniscus expanding from bottom */
@@ -71,7 +84,7 @@ html.gsap-active .section-heading-row .section-intro {
   left: -20%;
   right: -20%;
   height: 220%;
-  background-color: #242424;
+  background-color: rgba(255, 255, 255, 0.07);
   border-radius: 50% 50% 0 0 / 40% 40% 0 0;
   transform: translateY(0);
   transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1),
@@ -155,21 +168,19 @@ html.gsap-active .section-heading-row .section-intro {
   .curriculum-card:hover h4,
   .project-card:hover .project-card-title {
     color: #F26A21;
-    text-shadow: 0 0 10px rgba(242, 106, 33, 0.6);
   }
 
-  /* Body Descriptions: Soft readable warm cream for service/process/credentials */
+  /* Body Descriptions: Soft readable secondary text on elevated dark fill */
   .service-card:hover p,
   .process-step:hover p,
   .credential-box:hover p,
   .curriculum-card:hover p {
-    color: #E5E4DE;
+    color: #F5F5F5;
   }
 
   /* Projects Section: Universal Contract - All text is ALWAYS Orange inside dark box */
   .project-card:hover .project-one-liner {
     color: #F26A21;
-    text-shadow: 0 0 6px rgba(242, 106, 33, 0.35);
   }
 
   /* Numeric Indices & Dynamic Glyphs: Burnt Orange Accent */
@@ -192,16 +203,14 @@ html.gsap-active .section-heading-row .section-intro {
   }
 
   .project-card:hover .tech-pill-mini {
-    background-color: #242721;
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #F5F4EF;
+    background-color: #222222;
+    border-color: rgba(242, 106, 33, 0.45);
+    color: #F26A21;
   }
 }
 
 /* ==========================================================================
-   INTERACTIVE BUTTONS & PILL BOXES:
-   When box fills with BLACK (#171717), text is ALWAYS ORANGE (#F26A21) with glow!
-   When mouse leaves (box is white/transparent/paper), text smoothly turns back.
+   INTERACTIVE BUTTONS & PILL BOXES
    ========================================================================== */
 .header-cta,
 .all-work-link,
@@ -209,16 +218,19 @@ html.gsap-active .section-heading-row .section-intro {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background-color: transparent;
-  border: 1px solid rgba(23, 23, 23, 0.26);
   border-radius: var(--radius-pill, 9999px);
-  color: var(--ink);
   transition: border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.32s ease,
-    text-shadow 0.32s ease,
     transform 0.22s ease;
   cursor: pointer;
+}
+
+.all-work-link,
+.stack-tags b {
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--text-primary, #F5F5F5);
 }
 
 .header-cta::before,
@@ -227,8 +239,8 @@ html.gsap-active .section-heading-row .section-intro {
   content: "";
   position: absolute;
   inset: 0;
-  background-color: #242424;
-  /* Solid Charcoal Box Fill */
+  background-color: #292929;
+  /* Elevated Charcoal Box Fill */
   transform-origin: center center;
   transform: scale(0);
   transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
@@ -265,7 +277,6 @@ html.gsap-active .section-heading-row .section-intro {
   /* Text is ALWAYS Orange when box is black */
   transform: translateY(-2px);
   box-shadow: 0 0 16px rgba(242, 106, 33, 0.48), 0 4px 14px rgba(0, 0, 0, 0.28);
-  text-shadow: 0 0 8px rgba(242, 106, 33, 0.6);
 }
 
 /* ==========================================================================
@@ -311,8 +322,7 @@ html.gsap-active .section-heading-row .section-intro {
 .contact-bottom p,
 .site-footer span,
 html.gsap-active .section-heading-row .section-intro {
-  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    text-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .section-intro:hover,
@@ -364,7 +374,6 @@ html.gsap-active .section-heading-row .section-intro:hover,
 .stack-note:active,
 .faq-list summary:active {
   color: #F26A21;
-  text-shadow: 0 0 12px rgba(242, 106, 33, 0.6), 0 0 24px rgba(242, 106, 33, 0.3);
   cursor: default;
 }
 
@@ -377,7 +386,6 @@ html.gsap-active .section-heading-row .section-intro:hover,
 .header-cta:hover span,
 .all-work-link:hover span {
   color: #F26A21;
-  text-shadow: 0 0 8px rgba(242, 106, 33, 0.6);
   transform: translate(3px, -3px);
 }
 
