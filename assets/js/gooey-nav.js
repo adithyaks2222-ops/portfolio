@@ -99,11 +99,11 @@ void main() {
     const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(value).trim());
     if (match) {
       const hex = match[1].length === 3 ? match[1].replace(/./g, (d) => d + d) : match[1];
-      return [0, 2, 4].map((idx) => parseInt(hex.slice(idx, idx + 2), 16) / 255).concat(1);
+      return [0, 2, 4].map((idx) => Number.parseInt(hex.slice(idx, idx + 2), 16) / 255).concat(1);
     }
     const rgba = /rgba?\(([^)]+)\)/i.exec(String(value));
     if (rgba) {
-      const parts = rgba[1].split(',').map((p) => parseFloat(p));
+      const parts = rgba[1].split(',').map((p) => Number.parseFloat(p));
       return [parts[0] / 255, parts[1] / 255, parts[2] / 255, parts[3] ?? 1];
     }
     return [1, 1, 1, 1];

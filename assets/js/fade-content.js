@@ -373,12 +373,18 @@
     return instances;
   }
 
+  function parseBoolOrNumber(val, fallback) {
+    if (val === 'true') return true;
+    if (val) return Number(val);
+    return fallback;
+  }
+
   function autoInit() {
     document.querySelectorAll('[data-fade-content]').forEach((el) => {
       const ds = el.dataset;
       init(el, {
         effect: ds.fadeEffect || 'fade',
-        blur: ds.fadeBlur === 'true' ? true : ds.fadeBlur ? Number(ds.fadeBlur) : false,
+        blur: parseBoolOrNumber(ds.fadeBlur, false),
         duration: ds.fadeDuration ? Number(ds.fadeDuration) : 1,
         ease: ds.fadeEase || 'power2.out',
         delay: ds.fadeDelay ? Number(ds.fadeDelay) : 0,
@@ -389,7 +395,7 @@
         trigger: ds.fadeTrigger || 'scroll',
         once: ds.fadeOnce !== 'false',
         exit: ds.fadeExit === 'true',
-        scrub: ds.fadeScrub === 'true' ? true : ds.fadeScrub ? Number(ds.fadeScrub) : false
+        scrub: parseBoolOrNumber(ds.fadeScrub, false)
       });
     });
   }

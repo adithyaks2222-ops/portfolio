@@ -31,7 +31,25 @@
     return (h >>> 0) / 4294967296;
   };
 
-  const signed = (value) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0');
+  const signed = (value) => {
+    if (value > 0) return `+${value}`;
+    if (value < 0) return `−${-value}`;
+    return '0';
+  };
+
+  const alignedStart = (align, margin, totalW, contentW) => {
+    if (align === 'left') return margin;
+    if (align === 'right') return totalW - margin - contentW;
+    return (totalW - contentW) / 2;
+  };
+
+  const pickSpeckSize = (pick) => {
+    if (pick < 0.46) return 2;
+    if (pick < 0.7) return 3;
+    if (pick < 0.84) return 5;
+    if (pick < 0.94) return 8;
+    return 11;
+  };
 
   function createTechText(container, options) {
     if (!container) return null;
@@ -238,7 +256,7 @@
       const descender = lastBaseline + probe.measureText('p').actualBoundingBoxDescent;
       const top = firstBaseline - singleAscent;
       const bottom = lastBaseline + singleDescent;
-      const startLeft = s.align === 'left' ? margin : s.align === 'right' ? width - margin - maxInkW : (width - maxInkW) / 2;
+      const startLeft = alignedStart(s.align, margin, width, maxInkW);
 
       const next = {
         size,
@@ -265,8 +283,7 @@
       textLines.forEach((lineText, lineIdx) => {
         const m = lineMetrics[lineIdx];
         const inkWidth = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-        const lineStart =
-          s.align === 'left' ? margin : s.align === 'right' ? width - margin - inkWidth : (width - inkWidth) / 2;
+        const lineStart = alignedStart(s.align, margin, width, inkWidth);
         const x = lineStart + m.actualBoundingBoxLeft;
         const lineBaseline = firstBaseline + lineIdx * lineStep;
 
@@ -377,7 +394,7 @@
         if (life > 0.7) continue;
         const [px, py, nx, ny] = perimeterPoint(noise(seed, k, cycle) * perimeter, w, h);
         const pick = noise(seed, k, cycle, 2);
-        const size = pick < 0.46 ? 2 : pick < 0.7 ? 3 : pick < 0.84 ? 5 : pick < 0.94 ? 8 : 11;
+        const size = pickSpeckSize(pick);
         const large = size >= 8;
         const out = (large ? 9 : 4) + Math.floor(noise(seed, k, cycle, 1) * 5) * grid;
         const x = frame.x1 + Math.round((px + nx * out - frame.x1) / grid) * grid;
@@ -616,8 +633,10 @@
       guideAlpha = approach(guideAlpha, s.guides && (focus >= 0 || presence > 0.4) ? 1 : 0, dt, 0.14);
 
       const hovering = focus >= 0 && pointer.inside;
-      const nextCursor =
-        dragging >= 0 ? 'grabbing' : hovering && s.draggable ? 'grab' : hovering && s.clickKick ? 'pointer' : '';
+      let nextCursor = '';
+      if (dragging >= 0) nextCursor = 'grabbing';
+      else if (hovering && s.draggable) nextCursor = 'grab';
+      else if (hovering && s.clickKick) nextCursor = 'pointer';
       if (nextCursor !== cursor) {
         cursor = nextCursor;
         wrap.style.cursor = nextCursor;

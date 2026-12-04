@@ -14,7 +14,7 @@
       .filter(Boolean)
       .map((part) => {
         const [name, value] = part.split(/\s+/);
-        return [name.replace(/['"]/g, ''), parseFloat(value)];
+        return [name.replace(/['"]/g, ''), Number.parseFloat(value)];
       });
 
   const strengthAt = (distance, radius, falloff) => {

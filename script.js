@@ -487,11 +487,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // ==========================================================================
   // PREMIUM LIQUID SMOOTH SCROLLING ENGINE
   // ==========================================================================
-  // 2. NATIVE SCROLLING & SMOOTH ANCHOR NAVIGATION
-  // Preserves 100% native browser/trackpad scroll physics with smooth anchor links
+  // 2. LIQUID SMOOTH SCROLLING & ANCHOR NAVIGATION
+  // Frame-rate independent inertial wheel glide + smooth anchor links
   // ==========================================================================
   function initLiquidSmoothScroll() {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
 
     if (typeof gsap !== "undefined") {
       gsap.ticker.lagSmoothing(0);
@@ -505,29 +506,136 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.style.scrollBehavior = "auto";
 
     let activeGlide = null;
+    let currentY = window.scrollY;
+    let targetY = window.scrollY;
+    let rafId = null;
+    let lastTime = 0;
+    let isTickingScroll = false;
+
+    function getMaxScroll() {
+      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
+    function stopWheelLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastTime = 0;
+    }
+
+    function tickWheel(now) {
+      if (!lastTime) lastTime = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const maxScroll = getMaxScroll();
+      targetY = Math.max(0, Math.min(maxScroll, targetY));
+
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.35) {
+        currentY = targetY;
+        isTickingScroll = true;
+        window.scrollTo(0, currentY);
+        isTickingScroll = false;
+        if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
+        stopWheelLoop();
+        return;
+      }
+
+      const factor = 1 - Math.exp(-dt * 11.5);
+      currentY += diff * factor;
+
+      isTickingScroll = true;
+      window.scrollTo(0, currentY);
+      isTickingScroll = false;
+      if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
+
+      rafId = requestAnimationFrame(tickWheel);
+    }
+
+    function hasScrollableAncestor(el, deltaY) {
+      let node = el;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = window.getComputedStyle(node);
+        const oy = style.overflowY;
+        if ((oy === "auto" || oy === "scroll") && node.scrollHeight > node.clientHeight + 1) {
+          const atTop = node.scrollTop <= 0 && deltaY < 0;
+          const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 1 && deltaY > 0;
+          if (!atTop && !atBottom) return true;
+        }
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    if (!prefersReducedMotion && isFinePointer) {
+      window.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+        if (hasScrollableAncestor(e.target, e.deltaY)) return;
+
+        e.preventDefault();
+
+        if (activeGlide) {
+          activeGlide.kill();
+          activeGlide = null;
+          window.__navGlideActive = false;
+        }
+
+        let delta = e.deltaY;
+        if (e.deltaMode === 1) delta *= 16;
+        else if (e.deltaMode === 2) delta *= window.innerHeight * 0.85;
+
+        if (rafId === null) {
+          currentY = window.scrollY;
+          targetY = window.scrollY;
+        }
+
+        targetY = Math.max(0, Math.min(getMaxScroll(), targetY + delta));
+
+        if (rafId === null) {
+          lastTime = 0;
+          rafId = requestAnimationFrame(tickWheel);
+        }
+      }, { passive: false });
+
+      window.addEventListener("scroll", () => {
+        if (isTickingScroll || window.__navGlideActive) return;
+        if (rafId === null) {
+          currentY = window.scrollY;
+          targetY = window.scrollY;
+        }
+      }, { passive: true });
+    }
 
     function smoothGlideTo(destY) {
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const target = Math.max(0, Math.min(maxScroll, destY));
+      const target = Math.max(0, Math.min(getMaxScroll(), destY));
+      stopWheelLoop();
 
       if (prefersReducedMotion || typeof gsap === "undefined") {
         window.scrollTo({ top: target, behavior: "auto" });
+        currentY = target;
+        targetY = target;
         return;
       }
 
       if (activeGlide) activeGlide.kill();
       window.__navGlideActive = true;
-      const state = { y: window.scrollY || window.pageYOffset };
+      const state = { y: window.scrollY };
       activeGlide = gsap.to(state, {
         y: target,
-        duration: 0.68,
+        duration: 0.85,
         ease: "power3.out",
         onUpdate: () => {
+          currentY = state.y;
+          targetY = state.y;
           window.scrollTo(0, state.y);
           if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
         },
         onComplete: () => {
           window.scrollTo(0, target);
+          currentY = target;
+          targetY = target;
           window.__navGlideActive = false;
           activeGlide = null;
           if (typeof ScrollTrigger !== "undefined") ScrollTrigger.update();
@@ -695,9 +803,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const isTablet = window.innerWidth <= 900 && !isMobile;
 
-    const xMult = isMobile ? 0.45 : (isTablet ? 0.72 : 1.0);
+    let xMult = 1.0;
+    if (isMobile) xMult = 0.45;
+    else if (isTablet) xMult = 0.72;
 
-    const rotMult = isMobile ? 0.35 : (isTablet ? 0.65 : 1.0);
+    let rotMult = 1.0;
+    if (isMobile) rotMult = 0.35;
+    else if (isTablet) rotMult = 0.65;
 
 
 
@@ -936,30 +1048,30 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // 6. What I Do / Technical Foundations (Sequential Staggered Card Reveal)
+    // 6. What I Do (Sequential Staggered Card Reveal matching Technical Foundations)
     const serviceCards = document.querySelectorAll(".services .service-card, #what-i-do .service-card");
 
     if (serviceCards.length > 0) {
-      gsap.fromTo(serviceCards,
-        { y: 26, scale: 0.96, opacity: 0 },
-        {
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 0.7,
-          stagger: 0.09,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: ".service-grid",
-            start: "top 85%",
-            end: "bottom 15%",
-            toggleActions: "play none none reverse",
-          }
+      const svcTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: ".service-grid",
+          start: "top 85%",
+          end: "bottom 15%",
+          toggleActions: "play none none reverse",
         }
-      );
+      });
+
+      serviceCards.forEach((sCard, sIdx) => {
+        let xOffset = 0;
+        if (sIdx === 0) xOffset = -24;
+        else if (sIdx === serviceCards.length - 1) xOffset = 24;
+        svcTl.fromTo(sCard,
+          { x: xOffset * xMult, y: 34, scale: 0.95, opacity: 0 },
+          { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "power2.out" },
+          0.08 + sIdx * 0.07
+        );
+      });
     }
-
-
 
     // 7. Selected Work — React Bits <CardSwap /> 3D Stack + Click-to-Expand Front Card (#work on homepage)
 
@@ -1344,7 +1456,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const currCards = academicWrap.querySelectorAll(".curriculum-card");
       currCards.forEach((cCard, cIdx) => {
-        const xOffset = cIdx % 3 === 0 ? -30 : (cIdx % 3 === 2 ? 30 : 0);
+        let xOffset = 0;
+        if (cIdx % 3 === 0) xOffset = -30;
+        else if (cIdx % 3 === 2) xOffset = 30;
         acadTl.fromTo(cCard,
           { x: xOffset * xMult, y: 35, scale: 0.94, opacity: 0 },
           { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "power2.out" },
@@ -1353,54 +1467,58 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // 10. Process Section (Sequential steps)
+    // 10. Process Section (Sequential steps matching Technical Foundations)
     const processGrid = document.querySelector(".process-grid");
 
     if (processGrid) {
       const processSteps = processGrid.querySelectorAll(".process-step");
       if (processSteps.length > 0) {
-        gsap.fromTo(processSteps,
-          { y: 24, scale: 0.97, opacity: 0 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.08,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: processGrid,
-              start: "top 85%",
-              end: "bottom 15%",
-              toggleActions: "play none none reverse",
-            }
+        const procTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: processGrid,
+            start: "top 85%",
+            end: "bottom 15%",
+            toggleActions: "play none none reverse",
           }
-        );
+        });
+
+        processSteps.forEach((step, pIdx) => {
+          let xOffset = 0;
+          if (pIdx === 0) xOffset = -24;
+          else if (pIdx === processSteps.length - 1) xOffset = 24;
+          procTl.fromTo(step,
+            { x: xOffset * xMult, y: 32, scale: 0.95, opacity: 0 },
+            { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "power2.out" },
+            0.08 + pIdx * 0.07
+          );
+        });
       }
     }
 
-    // Credentials / Certificates row (Clean staggered reveal, no pinning)
+    // Credentials / Certificates row (Clean staggered reveal matching Technical Foundations)
     const credentialsRow = document.querySelector(".credentials-row");
     if (credentialsRow) {
       const boxes = credentialsRow.querySelectorAll(".credential-box");
       if (boxes.length > 0) {
-        gsap.fromTo(boxes,
-          { y: 22, scale: 0.97, opacity: 0 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.08,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: credentialsRow,
-              start: "top 88%",
-              end: "bottom 15%",
-              toggleActions: "play none none reverse",
-            }
+        const credTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: credentialsRow,
+            start: "top 85%",
+            end: "bottom 15%",
+            toggleActions: "play none none reverse",
           }
-        );
+        });
+
+        boxes.forEach((box, bIdx) => {
+          let xOffset = 0;
+          if (bIdx % 3 === 0) xOffset = -24;
+          else if (bIdx % 3 === 2) xOffset = 24;
+          credTl.fromTo(box,
+            { x: xOffset * xMult, y: 30, scale: 0.95, opacity: 0 },
+            { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.7, ease: "power2.out" },
+            0.08 + bIdx * 0.07
+          );
+        });
       }
     }
 
@@ -1419,18 +1537,18 @@ document.addEventListener("DOMContentLoaded", () => {
       const faqHeading = faqLayout.children[0];
       if (faqHeading) {
         faqTl.fromTo(faqHeading,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.65, ease: "power2.out" },
-          0
+          { y: 28, scale: 0.96, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.75, ease: "power2.out" },
+          0.08
         );
       }
 
       const faqItems = faqLayout.querySelectorAll(".faq-list details");
       if (faqItems.length > 0) {
         faqTl.fromTo(faqItems,
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.55, stagger: 0.07, ease: "power2.out" },
-          0.1
+          { y: 26, scale: 0.96, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.7, stagger: 0.07, ease: "power2.out" },
+          0.16
         );
       }
     }
@@ -1593,6 +1711,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 3c. FadeContent (React Bits port) — declarative & subpage content animations
   if (typeof FadeContent !== 'undefined') {
+    const mobileFadeBlur = window.matchMedia('(max-width: 768px)').matches ? 0 : 6;
     FadeContent.autoInit();
 
     FadeContent.init('.subpage-hero', {
@@ -1605,7 +1724,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     FadeContent.init('.detail-meta-grid', {
       effect: 'fade',
-      blur: 6,
+      blur: mobileFadeBlur,
       duration: 0.85,
       ease: 'power2.out',
       stagger: 0.06,
@@ -1614,7 +1733,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     FadeContent.init('.detail-section-block', {
       effect: 'fade',
-      blur: 6,
+      blur: mobileFadeBlur,
       duration: 0.9,
       ease: 'power2.out',
       threshold: 0.12
@@ -1630,7 +1749,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     FadeContent.init('.credentials-header, .academic-subhead-row', {
       effect: 'fade',
-      blur: 6,
+      blur: mobileFadeBlur,
       duration: 0.85,
       ease: 'power2.out',
       threshold: 0.15
@@ -1900,8 +2019,15 @@ document.addEventListener("DOMContentLoaded", () => {
           ? winWidth * 0.75
           : winWidth * 0.5;
 
-      const maxRot = isSmallMobile ? 16 : isMobile ? 22 : 34;
-      const scaleFactor = isSmallMobile ? 0.04 : isMobile ? 0.06 : 0.09;
+      let maxRot = 34;
+      let scaleFactor = 0.09;
+      if (isSmallMobile) {
+        maxRot = 16;
+        scaleFactor = 0.04;
+      } else if (isMobile) {
+        maxRot = 22;
+        scaleFactor = 0.06;
+      }
 
       // Batch Pass 1: Read all card horizontal centers
       for (let i = 0; i < cards.length; i++) {

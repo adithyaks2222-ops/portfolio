@@ -299,7 +299,7 @@
         const depthT = clamp(card.p / Math.max(1, visible - 1), 0, 1);
         shade.style.opacity = (dimVal * 0.62 * depthT).toFixed(3);
       }
-      el.style.cursor = card.phase === 'drag' ? 'grabbing' : card.pos > 0 ? 'pointer' : 'pointer';
+      el.style.cursor = card.phase === 'drag' ? 'grabbing' : 'pointer';
       if (card.pos === 0) el.setAttribute('data-front', '');
       else el.removeAttribute('data-front');
     };

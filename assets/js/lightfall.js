@@ -70,7 +70,8 @@ float orb(float d, float r) {
 
 void main() {
   vec2 frag = gl_FragCoord.xy;
-  vec2 screen = (2.0 * frag - uView) / uView.x;
+  float viewScale = max(uView.x, uView.y * 0.82);
+  vec2 screen = (2.0 * frag - uView) / viewScale;
   vec2 p = screen;
   mat2 warp = mat2(1.0);
   if (uLens.z > 0.0) {
@@ -100,7 +101,7 @@ void main() {
     (hit.y * stepX.z - hit.z * stepX.y) / ring,
     stepY.x,
     (hit.y * stepY.z - hit.z * stepY.y) / ring
-  ) * warp * (2.0 / uView.x);
+  ) * warp * (2.0 / viewScale);
 
   vec2 gradX = vec2(jacobian[0][0], jacobian[1][0]);
   vec2 gradTheta = vec2(jacobian[0][1], jacobian[1][1]);
@@ -390,7 +391,8 @@ void main() {
       return { destroy: () => {} };
     }
 
-    const floatTargets = !!gl.getExtension('EXT_color_buffer_float');
+    const isMobile = (global.matchMedia?.('(max-width: 768px)').matches || global.matchMedia?.('(pointer: coarse)').matches) ?? false;
+    const floatTargets = !isMobile && !!gl.getExtension('EXT_color_buffer_float');
     const streakProgram = link(gl, STREAKS);
     const downProgram = link(gl, DOWNSAMPLE);
     const blurProgram = link(gl, BLUR);
@@ -411,11 +413,12 @@ void main() {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
+    const activeBloomLevels = isMobile ? 2 : BLOOM_LEVELS;
     const format = floatTargets ? gl.RGBA16F : gl.RGBA8;
     const encode = floatTargets ? 1 : 0.25;
     const createTarget = () => ({ texture: null, framebuffer: gl.createFramebuffer(), width: 0, height: 0 });
     const scene = createTarget();
-    const levels = Array.from({ length: BLOOM_LEVELS }, () => [createTarget(), createTarget()]);
+    const levels = Array.from({ length: activeBloomLevels }, () => [createTarget(), createTarget()]);
 
     const allocate = (target, width, height) => {
       if (target.texture && target.width === width && target.height === height) return;
@@ -505,8 +508,9 @@ void main() {
       palette.fill(0);
       for (let i = 0; i < MAX_COLORS; i++) palette.set(list[Math.min(i, list.length - 1)], i * 3);
 
-      const toScreenX = (value) => (2 * value - width) / width;
-      const toScreenY = (value) => (2 * value - height) / width;
+      const viewScale = Math.max(width, height * 0.82);
+      const toScreenX = (value) => (2 * value - width) / viewScale;
+      const toScreenY = (value) => (2 * value - height) / viewScale;
 
       const r = pass(scene, streakProgram);
       gl.uniform2f(r.uView, width, height);
@@ -571,10 +575,11 @@ void main() {
       const c = pass(null, compositeProgram);
       bind(0, scene.texture);
       gl.uniform1i(c.uScene, 0);
-      levels.forEach(([front], index) => {
-        bind(index + 1, front.texture);
+      for (let index = 0; index < BLOOM_LEVELS; index++) {
+        const tex = levels[index] ? levels[index][0].texture : levels[levels.length - 1][0].texture;
+        bind(index + 1, tex);
         gl.uniform1i(c[`uBloom${index}`], index + 1);
-      });
+      }
       gl.uniform2f(c.uView, width, height);
       gl.uniform1f(c.uDecode, 1 / encode);
       gl.uniform1f(c.uGlow, s.glow);
@@ -632,10 +637,18 @@ void main() {
       if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
 
+    let lastResizeW = 0;
+    let lastResizeH = 0;
     const resize = () => {
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
-      const ratio = Math.min(s.dpr || global.devicePixelRatio || 1, 2);
+      if (isMobile && lastResizeW === width && Math.abs(height - lastResizeH) < 96) {
+        return;
+      }
+      lastResizeW = width;
+      lastResizeH = height;
+      const maxDpr = isMobile ? 1 : 2;
+      const ratio = Math.min(s.dpr || global.devicePixelRatio || 1, maxDpr);
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       render();
@@ -650,6 +663,7 @@ void main() {
     };
 
     const onPointerMove = (event) => {
+      if (event.pointerType === 'touch') return;
       const point = locate(event);
       pointer.x = point.x;
       pointer.y = point.y;
@@ -658,6 +672,7 @@ void main() {
     };
 
     const onPointerDown = (event) => {
+      if (event.pointerType === 'touch') return;
       const point = locate(event);
       if (!point.inside) return;
       pointer.x = point.x;

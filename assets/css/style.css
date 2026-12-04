@@ -1533,7 +1533,7 @@ button.credential-link[disabled] {
   padding-top: clamp(72px, 10vh, 120px);
   padding-bottom: clamp(48px, 6vh, 75px);
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.10));
 }
 
@@ -3587,5 +3587,46 @@ html.gsap-active .reveal {
   .curriculum-card,
   .project-card {
     background: #1D1D1D;
+  }
+}
+
+/* Mobile GPU Performance & Liquid-Smooth Compositing */
+@media (max-width: 768px) {
+  .site-header,
+  .stack-feature,
+  .stack-group,
+  .credential-box,
+  .degree-hero-card,
+  .curriculum-card,
+  .project-card,
+  .marquee-card,
+  .card-swap-item,
+  .card-swap-btn,
+  .card-swap-modal-card,
+  .faq-list details,
+  .contact-email,
+  .hero-badge,
+  .hero-cta-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .stack-feature,
+  .credential-box,
+  .degree-hero-card,
+  .curriculum-card,
+  .project-card {
+    background: rgba(24, 24, 24, 0.88);
+  }
+
+  .site-header {
+    background: rgba(16, 16, 16, 0.92);
+  }
+
+  html,
+  body,
+  main {
+    overflow-x: clip;
+    max-width: 100%;
   }
 }
