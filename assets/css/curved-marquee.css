@@ -9,8 +9,8 @@
 
 :root {
   --marquee-bg: rgba(23, 23, 23, 0.25);
-  --marquee-card-bg: rgba(255, 255, 255, 0.045);
-  --marquee-card-border: rgba(255, 255, 255, 0.12);
+  --marquee-card-bg: rgba(255, 255, 255, 0.065);
+  --marquee-card-border: rgba(255, 255, 255, 0.14);
   --marquee-ink: #F5F5F5;
   --marquee-muted: #858585;
   --marquee-accent: #F26A21;
@@ -46,34 +46,14 @@
   position: relative;
   width: 100%;
   overflow: hidden;
-  padding: 70px 0 80px;
-  height: clamp(520px, 68vh, 640px);
-  min-height: 520px;
+  padding: 56px 0 64px;
+  height: clamp(540px, 70vh, 660px);
+  min-height: 540px;
   perspective: 1200px;
   perspective-origin: 50% 50%;
   contain: layout style;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-}
-
-/* Gradient edge masking to blend seamlessly into background */
-.marquee-fade-mask {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: clamp(100px, 18vw, 300px);
-  z-index: 6;
-  pointer-events: none;
-}
-
-.marquee-fade-mask.mask-left {
-  left: 0;
-  background: linear-gradient(to right, #111111 18%, rgba(17, 17, 17, 0.8) 60%, rgba(17, 17, 17, 0) 100%);
-}
-
-.marquee-fade-mask.mask-right {
-  right: 0;
-  background: linear-gradient(to left, #111111 18%, rgba(17, 17, 17, 0.8) 60%, rgba(17, 17, 17, 0) 100%);
 }
 
 /* ==========================================================================
@@ -138,7 +118,7 @@
   transform-style: preserve-3d;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 32px;
   position: relative;
   z-index: 2;
 }
@@ -189,8 +169,8 @@
 
 .marquee-group {
   display: flex;
-  gap: 24px;
-  padding-right: 24px;
+  gap: 30px;
+  padding-right: 30px;
   flex-shrink: 0;
   transform-style: preserve-3d;
 }
@@ -214,29 +194,25 @@
   padding: 14px 10px;
   transform-style: preserve-3d;
   will-change: transform;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition: background-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.32s ease,
-    transform 0.22s ease;
+    box-shadow 0.32s ease;
   flex-shrink: 0;
   cursor: default;
   user-select: none;
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 
-/* When box fills with black color: text is ALWAYS orange! When box returns to white: text turns back! */
+/* When box fills with elevated glass: text is orange + inner logo flips smoothly */
 .curved-marquee-section .tech-marquee-card:hover,
 .curved-marquee-section .tech-marquee-card:focus-visible,
 .curved-marquee-section .tech-marquee-card:active,
 .curved-marquee-section .tech-marquee-card.is-touched {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.11);
   border-color: #F26A21;
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 12px rgba(242, 106, 33, 0.22);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), 0 0 14px rgba(242, 106, 33, 0.24);
 }
 
 /* Ensure dark monochrome SVG logos remain crisp on dark charcoal cards */
@@ -253,13 +229,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.25s ease;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tech-marquee-card:hover .card-logo-wrap,
+.tech-marquee-card:focus-visible .card-logo-wrap,
 .tech-marquee-card:active .card-logo-wrap,
 .tech-marquee-card.is-touched .card-logo-wrap {
-  transform: translateY(-2px) scale(1.08);
+  transform: rotateY(360deg) scale(1.1);
 }
 
 .tech-logo-img {

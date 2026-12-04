@@ -17,14 +17,9 @@
     rel="stylesheet">
 
   <link rel="stylesheet" href="assets/css/style.css">
-  <script>
-    if (sessionStorage.getItem('hero_swarm_played') === '1' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      document.documentElement.classList.add('no-swarm');
-    }
-  </script>
 </head>
 
-<body class="swarm-pending">
+<body>
   <!-- ======================================================================
        00. SYSTEM PRELOADER & ASSET ORCHESTRATOR
        Synchronized 4-milestone preloader: DOM -> Fonts -> Assets -> Ready
@@ -63,7 +58,6 @@
         <a href="#process">Process</a>
         <a href="#faq">FAQ</a>
         <a href="#contact">Contact</a>
-        <div class="nav-liquid-pill" aria-hidden="true"></div>
       </nav>
       <a class="header-cta" href="mailto:adithyaks2222@gmail.com">Let’s talk <span>↗</span></a>
       <button class="menu-toggle" aria-controls="main-nav" aria-label="Open navigation"
@@ -128,9 +122,6 @@
         <div class="curved-marquee-viewport" aria-label="3D Curved Infinite Technology Marquee">
 
           <!-- Edge Gradient Masks -->
-          <div class="marquee-fade-mask mask-left" aria-hidden="true"></div>
-          <div class="marquee-fade-mask mask-right" aria-hidden="true"></div>
-
           <!-- Center Cutout — FOREGROUND HERO: permanently positioned in front of convex photo rails -->
           <div class="stage-cutout" aria-label="Adithya K S">
             <img src="assets/images/adithya.png" alt="Adithya K S" id="marquee-portrait-img" loading="eager"
@@ -802,7 +793,7 @@
           <a class="project-card reveal" href="projects/capx.html" aria-label="View case study for CAPX">
             <div class="project-visual">
               <img src="assets/images/projects/capx.svg" alt="CAPX preview screenshot" class="project-preview-img"
-                loading="lazy">
+                loading="eager">
             </div>
             <div class="project-info">
               <div class="project-info-main">
@@ -831,7 +822,7 @@
           <a class="project-card reveal" href="projects/phisheye.html" aria-label="View case study for PhishEye">
             <div class="project-visual">
               <img src="assets/images/projects/phisheye.svg" alt="PhishEye preview screenshot"
-                class="project-preview-img" loading="lazy">
+                class="project-preview-img" loading="eager">
             </div>
             <div class="project-info">
               <div class="project-info-main">
@@ -859,7 +850,7 @@
           <a class="project-card reveal" href="projects/jarvx.html" aria-label="View case study for JARVX">
             <div class="project-visual">
               <img src="assets/images/projects/jarvx.svg" alt="JARVX preview screenshot" class="project-preview-img"
-                loading="lazy">
+                loading="eager">
             </div>
             <div class="project-info">
               <div class="project-info-main">
@@ -884,7 +875,7 @@
           <a class="project-card reveal" href="projects/codeburner.html" aria-label="View case study for CodeBurner">
             <div class="project-visual">
               <img src="assets/images/projects/codeburner.svg" alt="CodeBurner preview screenshot"
-                class="project-preview-img" loading="lazy">
+                class="project-preview-img" loading="eager">
             </div>
             <div class="project-info">
               <div class="project-info-main">
@@ -912,7 +903,7 @@
           <a class="project-card reveal" href="projects/starkforge.html" aria-label="View case study for StarkForge">
             <div class="project-visual">
               <img src="assets/images/projects/starkforge.svg" alt="StarkForge preview screenshot"
-                class="project-preview-img" loading="lazy">
+                class="project-preview-img" loading="eager">
             </div>
             <div class="project-info">
               <div class="project-info-main">
@@ -1365,13 +1356,10 @@
     integrity="sha512-onMTRKJBKz8M1TnqqDuGBlowlH0ohFzMXYRNebz+yOcc5TQr/zAKsthzhuv0hiyUKEiQEQXEynnXCvNTOk50dg=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
-  <script src="assets/js/swarm-hero.js"></script>
   <script src="assets/js/fade-content.js"></script>
   <script src="assets/js/lightfall.js"></script>
   <script src="assets/js/card-swap.js"></script>
   <script src="assets/js/gooey-nav.js"></script>
-  <script src="assets/js/tech-text.js"></script>
-  <script src="assets/js/variable-proximity.js"></script>
   <script src="assets/js/tech-text.js"></script>
   <script src="assets/js/variable-proximity.js"></script>
   <script src="script.js"></script>

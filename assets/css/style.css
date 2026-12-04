@@ -5,7 +5,6 @@
 
 @import url("curved-marquee.css");
 @import url("scroll-assembly.css");
-@import url("swarm-reconstruction.css");
 @import url("lightfall.css");
 @import url("card-swap.css");
 @import url("gooey-nav.css");
@@ -688,81 +687,6 @@ textarea {
   position: relative;
   z-index: 2;
   color: var(--ink);
-}
-
-/* ==========================================================================
-   SYMBIOTE LIQUID ORANGE FILL FOR HERO "DIGITAL" OUTLINE
-   When mouse enters, an organic curved symbiote meniscus surges upward,
-   filling the letterforms with molten orange and illuminating an ambient glow.
-   When mouse leaves, the symbiote smoothly drains and reverts to clean stroke.
-   ========================================================================== */
-.title-outline {
-  position: relative;
-  display: inline-block;
-  color: var(--bg-primary, #171717);
-  -webkit-text-stroke: 1.8px var(--text-primary, #F5F5F5);
-  paint-order: stroke fill;
-  letter-spacing: -0.02em;
-  margin-right: 0.14em;
-  cursor: pointer;
-  user-select: none;
-  vertical-align: baseline;
-  transition: -webkit-text-stroke-color 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.title-outline::before {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  letter-spacing: inherit;
-  color: #F26A21;
-  -webkit-text-stroke: 1.8px #F26A21;
-  paint-order: stroke fill;
-  /* Organic curved liquid meniscus: bulging in center like an organic symbiote */
-  -webkit-mask-image: radial-gradient(ellipse 135% 95% at 50% 160%, #000 48%, transparent 62%);
-  mask-image: radial-gradient(ellipse 135% 95% at 50% 160%, #000 48%, transparent 62%);
-  -webkit-mask-size: 100% 260%;
-  mask-size: 100% 260%;
-  -webkit-mask-position: 50% 100%;
-  mask-position: 50% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  transition: -webkit-mask-position 0.62s cubic-bezier(0.16, 1, 0.3, 1),
-    mask-position 0.62s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-  z-index: 2;
-  will-change: -webkit-mask-position, mask-position;
-}
-
-/* Fallback direct background-clip for legacy browsers */
-@supports not ((-webkit-mask-image: none) or (mask-image: none)) {
-  .title-outline {
-    background-image: linear-gradient(to top, #F26A21 0%, #F26A21 100%);
-    background-repeat: no-repeat;
-    background-size: 100% 0%;
-    background-position: bottom center;
-    -webkit-background-clip: text;
-    background-clip: text;
-    transition: background-size 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .title-outline:hover,
-  .title-outline:active {
-    background-size: 100% 100%;
-  }
-}
-
-.title-outline:hover,
-.title-outline:focus-visible,
-.title-outline:active {
-  -webkit-text-stroke-color: #F26A21;
-}
-
-.title-outline:hover::before,
-.title-outline:focus-visible::before,
-.title-outline:active::before {
-  -webkit-mask-position: 50% 0%;
-  mask-position: 50% 0%;
 }
 
 .period {
@@ -3656,98 +3580,12 @@ html.gsap-active .reveal {
   }
 }
 
-/* ==========================================================================
-   SCROLL-DRIVEN STACKED PROJECT CARD DECK (Desktop & Tablet >= 769px)
-   ========================================================================== */
-.project-list.is-deck {
-  display: block;
-  position: relative;
-  width: 100%;
-  height: clamp(540px, 84svh, 800px);
-  overflow: hidden;
-  border-radius: 20px;
-}
-
-.project-list.is-deck .project-card {
-  position: absolute;
-  top: 48px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: calc(100% - 48px);
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  grid-column: auto;
-  transform-origin: center top;
-  will-change: transform, opacity;
-  background: rgba(20, 20, 20, 0.96);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
-  box-shadow: inset 0 1px 0 var(--glass-highlight, rgba(255, 255, 255, 0.05)), 0 24px 60px rgba(0, 0, 0, 0.55);
-}
-
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-
   .stack-feature,
   .credential-box,
   .degree-hero-card,
   .curriculum-card,
-  .project-card,
-  .project-list.is-deck .project-card {
+  .project-card {
     background: #1D1D1D;
-  }
-}
-
-.project-list.is-deck .project-card:hover,
-.project-list.is-deck .project-card:focus-visible {
-  transform: none;
-  background-color: var(--bg-elevated, #292929);
-  border-color: var(--accent, #F26A21);
-}
-
-.project-list.is-deck .project-card .project-visual {
-  height: 100%;
-  aspect-ratio: auto;
-  border-bottom: none;
-  border-right: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.10));
-}
-
-.project-list.is-deck .project-card .project-info {
-  padding: clamp(28px, 4vw, 52px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.project-list.is-deck .project-card .project-card-title {
-  font-size: clamp(26px, 2.8vw, 38px);
-}
-
-.project-list.is-deck .project-card .project-one-liner {
-  font-size: clamp(14.5px, 1.3vw, 17px);
-  line-height: 1.7;
-  margin-top: 12px;
-}
-
-@media (max-width: 900px) and (min-width: 769px) {
-  .project-list.is-deck {
-    height: clamp(460px, 80svh, 680px);
-  }
-
-  .project-list.is-deck .project-card {
-    grid-template-columns: 1fr;
-    grid-template-rows: 52% 1fr;
-  }
-
-  .project-list.is-deck .project-card .project-visual {
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.10));
-  }
-
-  .project-list.is-deck .project-card .project-info {
-    padding: 24px 28px;
   }
 }

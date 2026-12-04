@@ -43,7 +43,7 @@
 
 @media (max-width: 768px) {
   .hero-title.hero-tech-title {
-    height: clamp(130px, 34vw, 210px);
-    min-height: 130px;
+    height: clamp(145px, 36vw, 210px);
+    min-height: 145px;
   }
 }

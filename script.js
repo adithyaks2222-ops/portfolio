@@ -30,13 +30,6 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  // Immediately hide hero content so zero text flashes before swarm entrance
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isSwarmPlayed = sessionStorage.getItem("hero_swarm_played") === "1";
-  if (!prefersReducedMotion && !isSwarmPlayed && document.querySelector(".hero")) {
-    document.body.classList.add("swarm-pending");
-  }
-
   // ==========================================================================
   // 0. PREMIUM RESOURCE-AWARE LOADING EXPERIENCE
 
@@ -197,83 +190,55 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-    // Milestone 2: Critical Web Fonts Loaded (65%)
-
-    if (document.fonts && document.fonts.ready) {
-
-      document.fonts.ready.then(() => {
-
-        setTarget(65, "TYPEFACES LOADED");
-
+    // Milestone 2: Critical Web Fonts Loaded (55%)
+    const fontsGate = (document.fonts && document.fonts.ready)
+      ? document.fonts.ready.then(() => {
+        setTarget(55, "TYPEFACES LOADED");
       }).catch(() => {
+        setTarget(55, "ASSETS PREPARED");
+      })
+      : new Promise((resolve) => setTimeout(() => { setTarget(55, "TYPEFACES LOADED"); resolve(); }, 200));
 
-        setTarget(65, "ASSETS PREPARED");
+    // Milestone 3: All Portfolio Images & SVGs Loaded + Decoded (80%)
+    const allImgs = Array.from(document.querySelectorAll("img"));
+    const mediaGate = Promise.all(
+      allImgs.map((img) => {
+        if (img.complete) {
+          return typeof img.decode === "function" ? img.decode().catch(() => { }) : Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          const done = () => {
+            if (typeof img.decode === "function") {
+              img.decode().catch(() => { }).finally(resolve);
+            } else {
+              resolve();
+            }
+          };
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", resolve, { once: true });
+        });
+      })
+    ).then(() => {
+      setTarget(80, "MEDIA PREPARED");
+    });
 
-      });
+    // Milestone 4: Full Window Load (95%) -> Complete (100%)
+    const windowLoadGate = document.readyState === "complete"
+      ? Promise.resolve()
+      : new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
 
-    } else {
+    windowLoadGate.then(() => setTarget(92, "FINALIZING EXPERIENCE"));
 
-      setTimeout(() => setTarget(65, "TYPEFACES LOADED"), 250);
+    const safetyTimeout = new Promise((resolve) => setTimeout(resolve, 8000));
 
-    }
-
-
-
-    // Milestone 3: Critical Foreground Photograph Loaded (85%)
-
-    const criticalImg = new Image();
-
-    const isSubpage = window.location.pathname.includes("/pages/");
-
-    criticalImg.src = isSubpage ? "../assets/images/adithya.png" : "assets/images/adithya.png";
-
-    if (criticalImg.complete) {
-
-      setTarget(85, "MEDIA PREPARED");
-
-    } else {
-
-      criticalImg.onload = () => setTarget(85, "MEDIA PREPARED");
-
-      criticalImg.onerror = () => setTarget(85, "MEDIA READY");
-
-    }
-
-
-
-    // Milestone 4: Full Window Load (100%)
-
-    if (document.readyState === "complete") {
-
+    Promise.race([
+      Promise.all([fontsGate, mediaGate, windowLoadGate]),
+      safetyTimeout
+    ]).then(() => {
       const elapsed = performance.now() - startTime;
-
-      const delay = Math.max(400 - elapsed, 50);
-
+      const delay = Math.max(350 - elapsed, 40);
       setTimeout(() => setTarget(100, "READY"), delay);
-
-    } else {
-
-      window.addEventListener("load", () => {
-
-        const elapsed = performance.now() - startTime;
-
-        const delay = Math.max(450 - elapsed, 50);
-
-        setTimeout(() => setTarget(100, "READY"), delay);
-
-      });
-
-    }
-
-
-
-    // Safeguard Fallback Timeout: never block user longer than 2.2 seconds
-
-    setTimeout(() => {
-
-      setTarget(100, "READY");
-
-    }, 2200);
+    });
 
   }
 
@@ -528,8 +493,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function initLiquidSmoothScroll() {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    if (typeof gsap !== "undefined") {
+      gsap.ticker.lagSmoothing(0);
+    }
+
     if (typeof ScrollTrigger !== "undefined") {
-      ScrollTrigger.config({ limitCallbacks: true });
+      ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
     }
 
     document.documentElement.style.scrollBehavior = "auto";
@@ -686,7 +655,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ==========================================================================
 
-  function initScrollAssembly(skipHeroIntro = false) {
+  function initScrollAssembly() {
 
     if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") {
 
@@ -734,7 +703,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initial Hero Entrance Sequence (triggered once loading completes)
 
-    function playHeroEntrance(skipIntro = false) {
+    function playHeroEntrance() {
 
       const hero = document.querySelector(".hero");
 
@@ -756,27 +725,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const heroArt = hero.querySelector(".hero-art");
 
-
-
-      if (!skipIntro) {
-        const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
-        if (siteHeader) heroTl.fromTo(siteHeader, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.65 }, 0);
-        if (eyebrow) heroTl.fromTo(eyebrow, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.55 }, 0.1);
-        if (title) heroTl.fromTo(title, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.85 }, 0.18);
-        if (copy) heroTl.fromTo(copy, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7 }, 0.34);
-        if (aside) heroTl.fromTo(aside, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7 }, 0.42);
-        if (textLink) heroTl.fromTo(textLink, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.55 }, 0.5);
-        if (heroArt) heroTl.fromTo(heroArt, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 1.0, ease: "power2.out" }, 0.25);
-      } else {
-        // Revealed by Swarm Reconstruction: establish final interactive states
-        if (siteHeader) gsap.set(siteHeader, { opacity: 1, y: 0 });
-        if (eyebrow) gsap.set(eyebrow, { opacity: 1, y: 0 });
-        if (title) gsap.set(title, { opacity: 1, y: 0 });
-        if (copy) gsap.set(copy, { opacity: 1, x: 0, y: 0 });
-        if (aside) gsap.set(aside, { opacity: 1, x: 0, y: 0 });
-        if (textLink) gsap.set(textLink, { opacity: 1, y: 0, scale: 1 });
-        if (heroArt) gsap.set(heroArt, { opacity: 1, scale: 1, rotation: 0 });
-      }
+      const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      if (siteHeader) heroTl.fromTo(siteHeader, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.65 }, 0);
+      if (eyebrow) heroTl.fromTo(eyebrow, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.55 }, 0.1);
+      if (title) heroTl.fromTo(title, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.85 }, 0.18);
+      if (copy) heroTl.fromTo(copy, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7 }, 0.34);
+      if (aside) heroTl.fromTo(aside, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7 }, 0.42);
+      if (textLink) heroTl.fromTo(textLink, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.55 }, 0.5);
+      if (heroArt) heroTl.fromTo(heroArt, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 1.0, ease: "power2.out" }, 0.25);
 
       // Differential scroll-away parallax (foreground rises faster than portrait/background)
       const heroTitleEl = hero.querySelector(".hero-title");
@@ -1016,10 +972,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const titleEl = card.querySelector(".project-card-title");
         const titleText = titleEl
           ? Array.from(titleEl.childNodes)
-              .filter((n) => n.nodeType === 3)
-              .map((n) => n.textContent)
-              .join("")
-              .trim() || titleEl.textContent.replace("↗", "").trim()
+            .filter((n) => n.nodeType === 3)
+            .map((n) => n.textContent)
+            .join("")
+            .trim() || titleEl.textContent.replace("↗", "").trim()
           : "";
         const imgEl = card.querySelector(".project-preview-img");
         const badgeEl = card.querySelector(".project-status-badge");
@@ -1036,7 +992,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
       });
 
-      projectListEl.classList.remove("project-list", "is-deck");
+      projectListEl.classList.remove("project-list");
       projectListEl.classList.add("work-swap-shell");
       projectListEl.innerHTML = `
         <div class="work-swap-meta">
@@ -1577,8 +1533,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // Start hero entrance when preloader completes
-
-    playHeroEntrance(skipHeroIntro);
+    playHeroEntrance();
 
 
 
@@ -1604,19 +1559,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-  // Kick off Scroll Assembly immediately and connect Preloader / Hero Swarm
-  const prefersReducedInit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const hasHeroSwarm = Boolean(window.HeroSwarm && !prefersReducedInit && document.querySelector(".hero"));
-  initScrollAssembly(hasHeroSwarm);
+  // Kick off Scroll Assembly and Preloader
+  initScrollAssembly();
 
   initPreloader(() => {
-    if (hasHeroSwarm) {
-      window.HeroSwarm.start({
-        onComplete: () => {
-          if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
-        }
-      });
-    }
+    if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
   });
 
 
@@ -1953,8 +1900,8 @@ document.addEventListener("DOMContentLoaded", () => {
           ? winWidth * 0.75
           : winWidth * 0.5;
 
-      const maxRot = isSmallMobile ? 18 : isMobile ? 26 : 45;
-      const scaleFactor = isSmallMobile ? 0.08 : isMobile ? 0.16 : 0.4;
+      const maxRot = isSmallMobile ? 16 : isMobile ? 22 : 34;
+      const scaleFactor = isSmallMobile ? 0.04 : isMobile ? 0.06 : 0.09;
 
       // Batch Pass 1: Read all card horizontal centers
       for (let i = 0; i < cards.length; i++) {
@@ -1972,9 +1919,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const rawNormX = (center - viewportCenter) / effectiveHalfWidth;
-        const normX = Math.max(-1.4, Math.min(1.4, rawNormX));
+        const normX = Math.max(-1.25, Math.min(1.25, rawNormX));
         const absNormX = Math.abs(normX);
-        const scale = 1 + (absNormX * absNormX) * scaleFactor;
+        const scale = 0.94 + (absNormX * absNormX) * scaleFactor;
         const rotY = normX * -maxRot;
 
         cards[i].style.transform = `rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
